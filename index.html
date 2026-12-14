@@ -263,7 +263,7 @@ const T = {
   storyGo: ['出題（抽圖片＋送出句子）', '出题（抽图片＋送出句子）'],
   storyImg: ['只換圖片', '只换图片'], storyNeed: ['請先輸入句子', '请先输入句子'],
   timerLab: ['倒數計時', '倒数计时'], timerOff: ['不計時', '不计时'], min: ['分鐘', '分钟'],
-  timerStart: ['開始倒數', '开始倒数'], tmStart: ['開始', '开始'], tmPause: ['暫停', '暂停'], tmResume: ['繼續', '继续'], tmRestart: ['重來', '重来'], tmAuto: ['抽選後自動開始', '抽选后自动开始'], tmDown: ['倒數', '倒数'], tmUp: ['碼表（往上數）', '码表（往上数）'], secU: ['秒', '秒'], timerStop: ['停止', '停止'], timeUp: ['時間到！', '时间到！'],
+  timerStart: ['開始倒數', '开始倒数'], tmStart: ['開始', '开始'], tmPause: ['暫停', '暂停'], tmResume: ['繼續', '继续'], tmRestart: ['重來', '重来'], tmAuto: ['抽選後自動開始', '抽选后自动开始'], tmDown: ['倒數', '倒数'], tmUp: ['碼表計時', '码表计时'], secU: ['秒', '秒'], timerStop: ['停止', '停止'], timeUp: ['時間到！', '时间到！'],
   storyAid: ['故事提示：誰？在哪裡？發生什麼事？後來怎麼了？', '故事提示：谁？在哪里？发生什么事？后来怎么了？'],
   setRange: ['抽選範圍', '抽选范围'], pool: ['個語法點', '个语法点'], imgsN: ['張圖片', '张图片'],
   setLevel: ['程度（可多選）', '程度（可多选）'],
@@ -643,7 +643,7 @@ const TM_OPTS = [['d30', 30], ['d60', 60], ['d120', 120], ['d180', 180], ['d300'
 function tmOptLabel(o) { return o[1] >= 60 ? t('tmDown') + ' ' + o[1] / 60 + ' ' + t('min') : t('tmDown') + ' ' + o[1] + ' ' + t('secU'); }
 function timerPanel(withAnn) {
   const sel = S.timerSel || 'd120';
-  const opts = [['off', t('timerOff')]].concat(TM_OPTS.map((o) => [o[0], tmOptLabel(o)])).concat([['u', t('tmUp')]])
+  const opts = [['off', t('timerOff')], ['u', t('tmUp')]].concat(TM_OPTS.map((o) => [o[0], tmOptLabel(o)]))
     .map((o) => '<option value="' + o[0] + '"' + (sel === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('');
   const active = !!clock.k, v = tmNow(), done = clock.k === 'd' && v === 0, running = !!clock.t0;
   const btns = !active
