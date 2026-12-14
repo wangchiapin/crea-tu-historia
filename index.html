@@ -31,7 +31,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .chip.on{background:var(--ink);color:var(--panel)}
 .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-.tabs .chip{padding:8px 16px;font-size:15px}
+.tabs .chip{padding:8px 16px;font-size:15px}.tabs .wbtab{margin-left:18px}
 .pill{display:inline-block;border:1.5px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;background:var(--panel)}
 .pill.live{background:var(--ok);color:#fff;border-color:var(--ok)}
 /* 首頁 */
@@ -50,6 +50,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   .ttop .roomin{gap:5px}
   .tabs{flex-wrap:nowrap;gap:5px;margin-bottom:8px}
   .tabs .chip{flex:1;padding:8px 2px;font-size:14px;white-space:nowrap}
+  .tabs .wbtab{flex:0 0 auto;margin-left:8px;padding:8px 9px}
   .wrap{padding-top:10px}
   .ctl{gap:6px;margin-bottom:8px}
   .ctl .draw{font-size:16px;letter-spacing:.1em;padding:7px 12px}
@@ -62,7 +63,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   .ctl:not(.more) .tmpanel .row>*:not(.btn):not(.timer){display:none}
   .ctl:not(.more) .tmpanel .annchk{display:none}
   .ctl:not(.more) .stu .row>*{display:none}
-  .ctl:not(.more) .stu .row>.keep,.ctl:not(.more) .stu .row>.chip.on{display:inline-block}
+  .ctl:not(.more) .stu .row>.keep{display:inline-block}
   .ctl .tmpanel,.ctl .stu{padding:4px 5px}
   .ctl.more .stu,.ctl.more .tmpanel{flex:1 1 100%}
   .cards{gap:8px}
@@ -85,7 +86,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .gtag{font-size:13px;color:var(--mute)}
 .empty{color:var(--mute);font-size:18px;padding:40px 16px;text-align:center;line-height:1.8}
 .card>.empty{flex:1;display:flex;align-items:center;justify-content:center;min-height:200px}
-.stu{padding:6px 10px}.stu .row{gap:6px;align-items:center}.stu input{width:96px;padding:5px 8px!important;font-size:14px}
+.stu{padding:6px 10px}.stu .row{gap:6px;align-items:center}.stu input{width:96px;padding:5px 8px!important;font-size:14px}.stu select{max-width:140px;padding:4px 6px;font-size:14px}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:0 0 10px}
 .ctl>.sec{margin:0;display:flex;align-items:center}
 .ctl .drawrow{margin:0}
@@ -231,7 +232,7 @@ const T = {
   tabS: ['造句抽選', '造句抽选'], tabStory: ['編故事', '编故事'], tabSet: ['設定', '设定'], tabErr: ['常錯語法', '常错语法'],
   annDe: ['說明', '说明'], annPy: ['拼音', '拼音'], annZy: ['注音', '注音'], annEs: ['西班牙文', '西班牙文'], annEn: ['英文', '英文'], transFail: ['翻譯暫時失敗，稍後取消再勾選一次試試', '翻译暂时失败，稍后取消再勾选一次试试'],
   errSearch: ['搜尋學生姓名…', '搜寻学生姓名…'], stuMgr: ['學生管理', '学生管理'],
-  stuLab: ['學生', '学生'], stuPh: ['輸入學生姓名', '输入学生姓名'], stuAdd: ['加入', '加入'], stuNone: ['（先加入學生姓名，才能記錄用錯的語法）', '（先加入学生姓名，才能记录用错的语法）'],
+  stuLab: ['學生', '学生'], stuPh: ['輸入學生姓名', '输入学生姓名'], stuAdd: ['加入', '加入'], stuNo: ['不指定', '不指定'], stuNone: ['（先加入學生姓名，才能記錄用錯的語法）', '（先加入学生姓名，才能记录用错的语法）'],
   wbBtn: ['白板', '白板'], wbAnnNone: ['不標讀音', '不标读音'], wbAnnWait: ['讀音載入中…', '读音载入中…'], wbAnnFail: ['讀音載入失敗，請稍後再試', '读音载入失败，请稍后再试'], wbAnnView: ['標讀音時不能打字，切回「不標讀音」才能編輯', '标读音时不能打字，切回“不标读音”才能编辑'], wbBold: ['粗體', '粗体'], wbItalic: ['斜體', '斜体'], wbUnder: ['底線', '底线'], wbStrike: ['刪除線', '删除线'], wbHl: ['底色', '底色'], wbNoHl: ['無底色', '无底色'],
   wbCopy: ['複製', '复制'], wbClear: ['清除', '清除'], wbClose: ['關閉', '关闭'], wbCopied: ['已複製白板內容', '已复制白板内容'], wbAsk: ['要清除白板上所有內容嗎？', '要清除白板上所有内容吗？'], wbPh: ['在這裡打字…', '在这里打字…'],
   errShort: ['✗ 用錯了', '✗ 用错了'], errShortOn: ['✓ 已記・取消', '✓ 已记・取消'],
@@ -703,7 +704,7 @@ function renderTeacher() {
   const q0 = ($('#plSearch') || {}).value || '';
   app.innerHTML =
     '<div class="top ttop"><span class="brand">' + t('title') + '</span><span style="flex:1"></span>' + roomBar() + langBtn() + '<button class="chip" data-a="home">' + t('toJoin') + '</button></div>' +
-    '<div class="tabs">' + tabs + '</div>' + body;
+    '<div class="tabs">' + tabs + '<button class="chip wbtab' + (wbOpen ? ' on' : '') + '" data-a="wb">' + t('wbBtn') + '</button></div>' + body;
   if (tab === 'story') { const ta = $('#storyIn'); if (ta) ta.value = storyDraft; }
   document.querySelectorAll('details.bk').forEach((d, i) => { d.open = !!openBk[i]; });
   if ($('#plSearch')) $('#plSearch').value = q0;
@@ -726,9 +727,10 @@ function teacherSentence() {
     (cur.mode === 'sentence' ? hintsHtml() : '') + grammarList();
 }
 function stuRow() {
-  const chips = S.stus.map((x) => '<button class="chip' + (S.stu === x.id ? ' on' : '') + '" data-a="stu" data-v="' + x.id + '">' + esc(x.n) + '</button>').join('');
-  return '<div class="sec stu"><div class="row"><span class="note">' + t('stuLab') + '</span>' + chips +
-    '<input type="text" id="stuIn" placeholder="' + esc(t('stuPh')) + '" title="' + esc(t('stuNone')) + '"><button class="btn small" data-a="stuadd">' + t('stuAdd') + '</button>' + errMini() + '<span class="vsep"></span><button class="btn small keep' + (wbOpen ? ' primary' : '') + '" data-a="wb">' + t('wbBtn') + '</button></div></div>';
+  const pickBox = S.stus.length ? '<select id="stuSel" data-a="stusel"' + (S.stu ? ' class="keep"' : '') + '><option value="">' + t('stuNo') + '</option>' +
+    S.stus.map((x) => '<option value="' + x.id + '"' + (S.stu === x.id ? ' selected' : '') + '>' + esc(x.n) + '</option>').join('') + '</select>' : '';
+  return '<div class="sec stu"><div class="row"><span class="note">' + t('stuLab') + '</span>' + pickBox +
+    '<input type="text" id="stuIn" placeholder="' + esc(t('stuPh')) + '" title="' + esc(t('stuNone')) + '"><button class="btn small" data-a="stuadd">' + t('stuAdd') + '</button>' + errMini() + '</div></div>';
 }
 function stuName(id) { const x = S.stus.find((y) => y.id === id); return x ? x.n : ''; }
 let marked = null;
@@ -1364,7 +1366,6 @@ document.addEventListener('click', async (e) => {
     case 'endroom': endRoom(); break;
     case 'copylink': try { await navigator.clipboard.writeText(el.dataset.url); toast(t('copied')); } catch (er) { prompt('', el.dataset.url); } break;
     case 'book': { const b = +v; S.books = S.books.includes(b) ? S.books.filter((x) => x !== b) : S.books.concat(b).sort(); saveS(); render(); break; }
-    case 'stu': S.stu = S.stu === v ? null : v; saveS(); render(); break;
     case 'stuadd': addStu(); break;
     case 'studel': if (confirm(t('delStu') + '：' + stuName(v) + '？')) { S.stus = S.stus.filter((x) => x.id !== v); delete S.errs[v]; if (S.stu === v) S.stu = null; saveS(); render(); } break;
     case 'errmark': {
@@ -1413,6 +1414,7 @@ document.addEventListener('change', (e) => {
   else if (a === 'uwords') { const r = UIMGS.find((i) => i.id === el.closest('.uimg').dataset.id); if (r) { r.words = el.value.split(/[、,，\s]+/).map((w) => w.trim()).filter(Boolean).slice(0, 12).map(both); idbDo('readwrite', (st) => st.put(r)); cloudImgPut(r); } }
   else if (a === 'norepeat') { S.noRepeat = el.checked; saveS(); }
   else if (a === 'timersel') { S.timerSel = el.value; saveS(); }
+  else if (a === 'stusel') { S.stu = el.value || null; saveS(); render(); }
   else if (a === 'tmauto') { S.autoTimer = el.checked; saveS(); }
   else if (a === 'ann') { S.ann = Object.assign({ py: false, zy: false, es: false, en: false }, S.ann); S.ann[el.dataset.v] = el.checked; saveS(); if (cur.story) annotateStory(); if (cur.g && cur.mode === 'sentence') annotateGram(); }
 });
