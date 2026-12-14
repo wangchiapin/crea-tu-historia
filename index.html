@@ -205,6 +205,8 @@ details.bk>summary{padding:8px 10px;cursor:pointer;font-weight:600;display:flex;
 .ctl .stu .row{min-height:44px;margin:0}
 label.btn{display:inline-flex;align-items:center;justify-content:center}
 }
+.ttop .acct{margin:0;min-width:0}
+@media(max-width:720px){.ttop .acct{flex:1 1 0;min-width:min-content;justify-content:flex-end;gap:5px}.ttop .acct .who{flex:0 1 auto;width:0;flex-grow:1;text-align:right}}
 </style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="每天一分鐘 · Cada día unos minutos">
@@ -743,8 +745,7 @@ function renderTeacher() {
   const openBk = Array.from(document.querySelectorAll('details.bk')).map((d) => d.open);
   const q0 = ($('#plSearch') || {}).value || '';
   app.innerHTML =
-    acctRow() +
-    '<div class="top ttop"><span class="brand">' + t('title') + '</span><span style="flex:1"></span>' + roomBar() + langBtn() + '</div>' +
+    '<div class="top ttop"><span class="brand">' + t('title') + '</span><span style="flex:1"></span>' + acctRow() + roomBar() + langBtn() + '</div>' +
     '<div class="tabs">' + tabs + '<button class="chip wbtab' + (wbOpen ? ' on' : '') + '" data-a="wb">' + t('wbBtn') + '</button></div>' + body;
   if (tab === 'story') { const ta = $('#storyIn'); if (ta) ta.value = storyDraft; }
   document.querySelectorAll('details.bk').forEach((d, i) => { d.open = !!openBk[i]; });
