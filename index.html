@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hide{display:none!important}
 /* 頂端列 */
 .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.brand{font-weight:700;font-size:18px;letter-spacing:.06em;margin-right:auto}
+.brand{font-weight:700;font-size:28px;letter-spacing:.06em;margin-right:auto}
 .chip,.btn{border:1.5px solid var(--line);background:var(--panel);border-radius:6px;padding:7px 12px;font-size:14px;line-height:1.2}
 .btn:active,.chip:active{transform:translateY(1px)}
 .btn.primary{background:var(--ink);color:var(--panel)}
@@ -45,6 +45,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* 手機版（老師）：精簡成一眼看到語法點和圖片 */
 .moreb{display:none}
 @media(max-width:720px){
+  .brand{font-size:20px}
   .ttop{gap:5px}.ttop .brand{display:none}
   .ttop .chip,.ttop .btn.small{padding:5px 8px;font-size:13px}
   .ttop .roomin{gap:5px}
