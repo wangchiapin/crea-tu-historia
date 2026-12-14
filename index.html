@@ -38,7 +38,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .home{max-width:520px;margin:8vh auto 0;text-align:center}
 .home h1{font-size:34px;letter-spacing:.1em;margin:0 0 6px}
 .home p{color:var(--mute);margin:0 0 28px}
-.home .btn{display:block;width:100%;padding:16px;font-size:18px;margin-bottom:12px}
 .join{display:flex;gap:8px;margin-top:6px}
 .home .join .btn{display:block;width:auto;flex:none;margin:0;padding:10px 26px}
 .join input{flex:1 1 auto;width:100%;font-size:26px;letter-spacing:.3em;text-align:center;border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;padding:10px;min-width:0}
@@ -216,7 +215,7 @@ const LS_KEY = 'sd_settings_v1';
 const T = {
   title: ['造句小劇場', '造句小剧场'],
   sub: ['抽一張圖片卡和一個語法點，用它們造句', '抽一张图片卡和一个语法点，用它们造句'],
-  iamT: ['我是老師', '我是老师'], iamS: ['我是學生', '我是学生'],
+  toJoin: ['輸入房號', '输入房号'], joinSub: ['請輸入老師給的房號', '请输入老师给的房号'],
   roomNo: ['輸入 4 位數房號', '输入 4 位数房号'], join: ['加入', '加入'],
   badRoom: ['找不到這個房間，請問老師房號', '找不到这个房间，请问老师房号'],
   expired: ['這個房間已經結束了', '这个房间已经结束了'],
@@ -256,7 +255,7 @@ const T = {
   customNoEx: ['這是自訂語法點，沒有教材例句', '这是自订语法点，没有教材例句'],
   online: ['單機模式', '单机模式'], openRoom: ['開啟連線', '开启连线'], endRoom: ['結束連線', '结束连线'],
   roomLabel: ['房號', '房号'], copyLink: ['複製學生連結', '复制学生连结'], copied: ['已複製', '已复制'],
-  roomHelp: ['學生用手機打開同一個網址，輸入房號就能加入。', '学生用手机开启同一个网址，输入房号就能加入。'],
+  roomHelp: ['把這個連結傳給學生，點開就直接進房間。沒有連結的學生打開網頁後按「輸入房號」。', '把这个连结传给学生，点开就直接进房间。没有连结的学生开启网页后按「输入房号」。'],
   creating: ['建立房間中…', '建立房间中…'],
   live: ['連線中', '连线中'],
   storyIn: ['老師輸入一個句子（學生要在故事裡用到它）', '老师输入一个句子（学生要在故事里用到它）'],
@@ -282,7 +281,7 @@ const T = {
   setOther: ['其他', '其他'], noRepeat: ['抽過的不再重複（抽完一輪再重來）', '抽过的不再重复（抽完一轮再重来）'],
   poolEmpty: ['抽選範圍是空的，請到「設定」選至少一冊或自訂語法點，並勾選圖片', '抽选范围是空的，请到“设定”选至少一册或自订语法点，并勾选图片'],
   book: ['第', '第'], bookUnit: ['冊', '册'], lesson: ['課', '课'], custom: ['自訂', '自订'],
-  leave: ['離開', '离开'], back: ['回首頁', '回首页'],
+  leave: ['離開', '离开'], back: ['返回', '返回'],
   netOffer: ['連線功能需要網路', '连线功能需要网路'],
 };
 const SC = () => (S.lang === 'sc' ? 1 : 0);
@@ -374,7 +373,7 @@ const LocalSync = {
 const Sync = LOCAL ? LocalSync : FireSync;
 
 /* ================= 狀態 ================= */
-let role = null;                // 'teacher' | 'student'
+let role = 'teacher';           // 'teacher' | 'student' | null（null＝輸入房號畫面）
 let tab = 'sentence';
 let room = null;                // 老師：{code}
 let roomBusy = false;
@@ -598,22 +597,20 @@ function langBtn() { return '<button class="chip" data-a="lang">' + (S.lang === 
 function render() {
   document.documentElement.lang = S.lang === 'sc' ? 'zh-Hans' : 'zh-Hant';
   document.title = t('title');
-  const r = !role ? renderHome() : role === 'teacher' ? renderTeacher() : renderStudent();
+  const r = !role ? renderJoin() : role === 'teacher' ? renderTeacher() : renderStudent();
   wbSync();
   return r;
 }
 
-/* ---------- 首頁 ---------- */
-function renderHome() {
+/* ---------- 輸入房號（沒拿到老師連結的學生用；打開網頁預設是老師頁，有房號的連結直接進房間） ---------- */
+function renderJoin() {
+  const v = ($('#joinIn') || {}).value || '';
   app.innerHTML =
-    '<div class="top"><span class="brand"></span>' + langBtn() + '</div>' +
-    '<div class="home"><h1>' + t('title') + '</h1><p>' + t('sub') + '</p>' +
-    '<button class="btn primary" data-a="teacher">' + t('iamT') + '</button>' +
-    '<button class="btn" data-a="student">' + t('iamS') + '</button>' +
-    '<div class="join hide" id="joinBox"><input id="joinIn" inputmode="numeric" maxlength="4" placeholder="' + t('roomNo') + '" autocomplete="off"><button class="btn primary" data-a="join">' + t('join') + '</button></div>' +
+    '<div class="top"><span class="brand"></span>' + langBtn() + '<button class="chip" data-a="teacher">' + t('back') + '</button></div>' +
+    '<div class="home"><h1>' + t('title') + '</h1><p>' + t('joinSub') + '</p>' +
+    '<div class="join"><input id="joinIn" inputmode="numeric" maxlength="4" placeholder="' + t('roomNo') + '" autocomplete="off"><button class="btn primary" data-a="join">' + t('join') + '</button></div>' +
     '<div class="err" id="joinErr"></div></div>';
-  const m = location.search.match(/[?&]room=(\d{4})/);
-  if (m && !role) { $('#joinBox').classList.remove('hide'); $('#joinIn').value = m[1]; }
+  $('#joinIn').value = v; $('#joinIn').focus();
 }
 
 /* ---------- 卡片 ---------- */
@@ -705,7 +702,7 @@ function renderTeacher() {
   const openBk = Array.from(document.querySelectorAll('details.bk')).map((d) => d.open);
   const q0 = ($('#plSearch') || {}).value || '';
   app.innerHTML =
-    '<div class="top ttop"><span class="brand">' + t('title') + '</span><span style="flex:1"></span>' + roomBar() + langBtn() + '<button class="chip" data-a="home">' + t('back') + '</button></div>' +
+    '<div class="top ttop"><span class="brand">' + t('title') + '</span><span style="flex:1"></span>' + roomBar() + langBtn() + '<button class="chip" data-a="home">' + t('toJoin') + '</button></div>' +
     '<div class="tabs">' + tabs + '</div>' + body;
   if (tab === 'story') { const ta = $('#storyIn'); if (ta) ta.value = storyDraft; }
   document.querySelectorAll('details.bk').forEach((d, i) => { d.open = !!openBk[i]; });
@@ -1345,7 +1342,6 @@ document.addEventListener('click', async (e) => {
   switch (a) {
     case 'lang': S.lang = S.lang === 'sc' ? 'tc' : 'sc'; saveS(); if (tab === 'story') storyText(); render(); break;
     case 'teacher': role = 'teacher'; tab = 'sentence'; render(); break;
-    case 'student': $('#joinBox').classList.remove('hide'); $('#joinIn').focus(); break;
     case 'join': { const c = ($('#joinIn').value || '').trim(); if (!/^\d{4}$/.test(c)) { $('#joinErr').textContent = t('badRoom'); break; } joinRoom(c); break; }
     case 'wb': wbOpen = !wbOpen; wbSave(); render(); if (wbOpen && wbEl) $('.wbe', wbEl).focus(); break;
     case 'home': if (room) { if (!confirm(t('endRoom') + '？')) break; await endRoom(); } role = null; cur = { mode: 'sentence', img: null, g: null, story: null, tm: null, seq: 0 }; tmSet(null); render(); break;
