@@ -84,6 +84,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card.gram .body{padding:18px 16px 22px;text-align:center;display:flex;flex-direction:column;gap:12px;justify-content:center;flex:1}
 .gtitle{font-size:clamp(26px,5.2vw,42px);font-weight:700;line-height:1.3;word-break:break-word;text-wrap:balance}
 .gtag{font-size:13px;color:var(--mute)}
+#gIn{width:100%;text-align:center;font-size:clamp(18px,3vw,24px);padding:10px 8px}.row.gin{justify-content:center;align-items:center;gap:12px}
 .empty{color:var(--mute);font-size:18px;padding:40px 16px;text-align:center;line-height:1.8}
 .card>.empty{flex:1;display:flex;align-items:center;justify-content:center;min-height:200px}
 .stu{padding:6px 10px}.stu .row{gap:6px;align-items:center}.stu input{width:96px;padding:5px 8px!important;font-size:14px}.stu select{max-width:140px;padding:4px 6px;font-size:14px}
@@ -238,7 +239,7 @@ const T = {
   errShort: ['✗ 用錯了', '✗ 用错了'], errShortOn: ['✓ 已記・取消', '✓ 已记・取消'],
   errMark: ['✗ 用錯了，記到常錯語法', '✗ 用错了，记到常错语法'], errDone: ['✓ 已記到', '✓ 已记到'], errUndo: ['（再按一次取消）', '（再按一次取消）'], pickStu: ['請先點選上方的學生姓名', '请先点选上方的学生姓名'],
   errEmpty: ['還沒有紀錄。抽選時按「用錯了」就會記在這裡。', '还没有记录。抽选时按「用错了」就会记在这里。'], errAgain: ['再抽它', '再抽它'], delStu: ['刪除學生', '删除学生'], errNote: ['紀錄存在這台裝置的瀏覽器裡；訂閱版登入後會同步到雲端。', '记录存在这台装置的浏览器里；订阅版登入后会同步到云端。'], errCnt: ['次', '次'],
-  drawImg: ['只抽圖片', '只抽图片'], keepG: ['只換圖片', '只换图片'], noG: ['這次不抽語法點', '这次不抽语法点'], askImg: ['請看這張圖片，說一個句子', '请看这张图片，说一个句子'],
+  drawImg: ['只抽圖片', '只抽图片'], keepG: ['換圖片', '换图片'], newG: ['換語法點', '换语法点'], gInPh: ['在這裡輸入語法點', '在这里输入语法点'], gGo: ['出題', '出题'], gKeep: ['存到自訂語法點', '存到自订语法点'], gEdit: ['✎ 改', '✎ 改'], noG: ['這次不抽語法點', '这次不抽语法点'], askImg: ['請看這張圖片，說一個句子', '请看这张图片，说一个句子'],
   draw: ['抽選', '抽选'], drawing: ['抽選中…', '抽选中…'],
   lblImg: ['圖片卡', '图片卡'], lblGram: ['語法點', '语法点'],
   waitT: ['按「抽選」開始', '按「抽选」开始'],
@@ -622,9 +623,25 @@ function imgCard(imgId, sd) {
   if (!im) return '<div class="card img"><div class="lab">' + t('lblImg') + '</div><div class="empty">—</div></div>';
   return '<div class="card img"><div class="lab">' + t('lblImg') + '</div><img src="' + esc(im.src) + '" alt="' + esc(SC() ? im.name.sc : im.name.tc) + '"><div class="cap">' + esc(SC() ? im.name.sc : im.name.tc) + '</div></div>';
 }
-function gramCard(g, waitKey) {
+let gDraft = '', gSave = false;
+function gramInput() {
+  return '<div class="card gram"><div class="lab">' + t('lblGram') + '</div><div class="body">' +
+    '<input type="text" id="gIn" maxlength="40" autocomplete="off" placeholder="' + esc(t('gInPh')) + '" value="' + esc(gDraft) + '">' +
+    '<div class="row gin"><button class="btn primary" data-a="ggo">' + t('gGo') + '</button><label class="note"><input type="checkbox" data-a="gsave"' + (gSave ? ' checked' : '') + '> ' + t('gKeep') + '</label></div></div></div>';
+}
+function typedGram() {
+  const v = gDraft.replace(/\|/g, '').trim();
+  if (!v || rolling || cur.mode !== 'sentence' || !cur.img) return;
+  const T2 = both(v);
+  let c = S.customs.find((x) => x.tc === T2.tc);
+  if (!c && gSave) { c = { id: 'c' + Date.now(), tc: T2.tc, sc: T2.sc, ex: '', exs: '', on: true }; S.customs.push(c); saveS(); }
+  cur.g = { id: c ? c.id : 'x:' + T2.tc, tc: T2.tc, sc: T2.sc, tagB: 0, tagL: 0, ex: c && c.ex ? [{ c: c.ex, s: c.exs || c.ex }] : [], custom: true, typed: !c };
+  cur.gAnn = null; cur.seq++; gDraft = '';
+  render(); push(); annotateGram();
+}
+function gramCard(g, waitKey, edit) {
   if (!g) return '<div class="card gram"><div class="lab">' + t('lblGram') + '</div><div class="body"><div class="empty">' + t(waitKey) + '</div></div></div>';
-  return '<div class="card gram"><div class="lab">' + t('lblGram') + '</div><div class="body"><div class="gtitle">' + esc(g.title) + '</div>' + gAnnHtml(g.ann) + '</div></div>';
+  return '<div class="card gram"><div class="lab">' + t('lblGram') + '</div><div class="body"><div class="gtitle">' + esc(g.title) + '</div>' + gAnnHtml(g.ann) + (edit ? '<div><button class="btn small" data-a="gedit">' + t('gEdit') + '</button></div>' : '') + '</div></div>';
 }
 function gAnnHtml(a) {
   if (!a) return '';
@@ -719,10 +736,11 @@ function teacherSentence() {
   return '<div class="ctl' + (ctlMore ? ' more' : '') + '"><div class="drawrow"><button class="draw" data-a="draw"' + (rolling ? ' disabled' : '') + '>' + (rolling ? t('drawing') : t('draw')) + '</button>' +
     '<button class="btn" data-a="drawimg"' + (rolling ? ' disabled' : '') + '>' + t('drawImg') + '</button>' +
     '<button class="btn" data-a="keepg"' + (rolling || !(cur.mode === 'sentence' && cur.g) ? ' disabled' : '') + '>' + t('keepG') + '</button>' +
+    '<button class="btn" data-a="newg"' + (rolling || !(cur.mode === 'sentence' && cur.img) ? ' disabled' : '') + '>' + t('newG') + '</button>' +
     '<button class="btn moreb' + (ctlMore ? ' primary' : '') + '" data-a="ctlmore">⋯</button>' +
     '</div>' + stuRow() +
     timerPanel(true) + '</div>' +
-    '<div class="cards' + (rolling ? ' rolling' : '') + '" id="cards">' + (img ? imgCard(img) : '<div class="card img"><div class="lab">' + t('lblImg') + '</div><div class="empty">' + t('waitT') + '</div></div>') + gramCard(g, img ? 'noG' : 'waitT') + '</div>' +
+    '<div class="cards' + (rolling ? ' rolling' : '') + '" id="cards">' + (img ? imgCard(img) : '<div class="card img"><div class="lab">' + t('lblImg') + '</div><div class="empty">' + t('waitT') + '</div></div>') + (img && !g && !rolling ? gramInput() : gramCard(g, img ? 'noG' : 'waitT', !rolling && cur.g && cur.g.typed && !!g)) + '</div>' +
     (cur.mode === 'sentence' && cur.img ? '<p class="note" style="text-align:center;margin:10px 0 0">' + t(cur.g ? 'askSentence' : 'askImg') + '</p>' : '') +
     (cur.mode === 'sentence' ? hintsHtml() : '') + grammarList();
 }
@@ -1001,14 +1019,22 @@ async function push() {
 }
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
-function chooseNext(imgOnly, forceId, keepG) {
+function chooseNext(imgOnly, forceId, keepG, keepImg) {
   const P = pool(), I = enabledImgs();
+  if (keepImg) {
+    const other = P.filter((p) => !cur.g || p.id !== cur.g.id);
+    let cand = S.noRepeat ? other.filter((p) => !usedG.has(p.id)) : other;
+    if (!cand.length) { usedG = new Set(); cand = other.length ? other : P; }
+    return cand.length ? { g: pick(cand), im: { id: cur.img } } : null;
+  }
   if (keepG && cur.g && I.length) return { g: cur.g, im: pick(I.length > 1 ? I.filter((i) => i.id !== lastImg) : I) };
   if (forceId) {
     let p = G().points.find((x) => x.id === forceId);
     const cu = !p && S.customs.find((x) => x.id === forceId);
     if (cu && I.length) return { g: { id: cu.id, tc: cu.tc, sc: cu.sc, tagB: 0, tagL: 0, ex: cu.ex ? [{ c: cu.ex, s: cu.exs || cu.ex }] : [], custom: true }, im: pick(I.length > 1 ? I.filter((i) => i.id !== lastImg) : I) };
     if (p && I.length) return { g: { id: p.id, tc: p.t, sc: p.ts, tagB: p.b, tagL: p.l, ex: p.ex || [] }, im: pick(I.length > 1 ? I.filter((i) => i.id !== lastImg) : I) };
+    const rec = Object.values(S.errs).map((e) => e[forceId]).find(Boolean);   /* 手打的語法點：用常錯紀錄裡的文字 */
+    if (rec && I.length) return { g: { id: forceId, tc: rec.tc, sc: rec.sc, tagB: 0, tagL: 0, ex: [], custom: true }, im: pick(I.length > 1 ? I.filter((i) => i.id !== lastImg) : I) };
   }
   if (!I.length || (!imgOnly && !P.length)) return null;
   if (imgOnly) { const ic0 = I.length > 1 ? I.filter((i) => i.id !== lastImg) : I; return { g: null, im: pick(ic0) }; }
@@ -1020,11 +1046,13 @@ function chooseNext(imgOnly, forceId, keepG) {
   return { g, im };
 }
 
-function drawSentence(imgOnly, forceId, keepG) {
+function drawSentence(imgOnly, forceId, keepG, keepImg) {
   if (rolling) return;
   if (keepG && !(cur.mode === 'sentence' && cur.g)) return;
-  const nxt = chooseNext(imgOnly, forceId, keepG);
+  if (keepImg && !(cur.mode === 'sentence' && cur.img)) return;
+  const nxt = chooseNext(imgOnly, forceId, keepG, keepImg);
   if (!nxt) { toast(t('poolEmpty')); return; }
+  gDraft = '';
   rolling = true; tab = 'sentence'; cur.mode = 'sentence'; cur.story = null; cur.tm = null; tmSet(null);
   render();
   const P = pool(), I = enabledImgs();
@@ -1034,9 +1062,10 @@ function drawSentence(imgOnly, forceId, keepG) {
     const cards = $('#cards');
     if (cards) {
       const im = pick(I), g = (imgOnly || keepG) ? null : pick(P);
-      const imgEl = cards.querySelector('img'); if (imgEl) imgEl.src = im.src;
+      const imgEl = cards.querySelector('img'); if (imgEl && !keepImg) imgEl.src = im.src;
       const gt = cards.querySelector('.gtitle'); if (gt && g) gt.textContent = gText(g);
-      if (!imgEl || (!gt && !imgOnly && !keepG)) { cards.innerHTML = imgCard(im.id) + gramCard(g ? { title: gText(g), tag: '' } : null, imgOnly ? 'noG' : 'waitT'); }
+      if (keepImg) { if (!gt && g) cards.querySelector('.card.gram').outerHTML = gramCard({ title: gText(g) }, 'waitT'); }
+      else if (!imgEl || (!gt && !imgOnly && !keepG)) { cards.innerHTML = imgCard(im.id) + gramCard(g ? { title: gText(g), tag: '' } : null, imgOnly ? 'noG' : 'waitT'); }
     }
     if (n >= 11) {
       clearInterval(tick);
@@ -1352,6 +1381,9 @@ document.addEventListener('click', async (e) => {
     case 'draw': drawSentence(); break;
     case 'drawimg': drawSentence(true); break;
     case 'keepg': drawSentence(false, null, true); break;
+    case 'newg': drawSentence(false, null, false, true); break;
+    case 'ggo': typedGram(); break;
+    case 'gedit': if (cur.g && cur.g.typed) { gDraft = gText(cur.g); cur.g = null; cur.gAnn = null; cur.seq++; render(); push(); $('#gIn').focus(); } break;
     case 'ctlmore': ctlMore = !ctlMore; render(); break;
     case 'togglehints': S.showHints = !S.showHints; saveS(); render(); break;
     case 'storygo': storyGo(false); break;
@@ -1414,6 +1446,7 @@ document.addEventListener('change', (e) => {
   else if (a === 'uwords') { const r = UIMGS.find((i) => i.id === el.closest('.uimg').dataset.id); if (r) { r.words = el.value.split(/[、,，\s]+/).map((w) => w.trim()).filter(Boolean).slice(0, 12).map(both); idbDo('readwrite', (st) => st.put(r)); cloudImgPut(r); } }
   else if (a === 'norepeat') { S.noRepeat = el.checked; saveS(); }
   else if (a === 'timersel') { S.timerSel = el.value; saveS(); }
+  else if (a === 'gsave') { gSave = el.checked; }
   else if (a === 'stusel') { S.stu = el.value || null; saveS(); render(); }
   else if (a === 'tmauto') { S.autoTimer = el.checked; saveS(); }
   else if (a === 'ann') { S.ann = Object.assign({ py: false, zy: false, es: false, en: false }, S.ann); S.ann[el.dataset.v] = el.checked; saveS(); if (cur.story) annotateStory(); if (cur.g && cur.mode === 'sentence') annotateGram(); }
@@ -1425,8 +1458,10 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'plSearch') applyPlistFilter();
   if (e.target.id === 'errSearch') { errQ = e.target.value; applyErrFilter(); }
   if (e.target.id === 'storyIn') storyDraft = e.target.value;
+  if (e.target.id === 'gIn') gDraft = e.target.value;
 });
 document.addEventListener('keydown', (e) => {
+  if (e.target.id === 'gIn' && e.key === 'Enter') { if (!e.isComposing && e.keyCode !== 229) typedGram(); return; }
   if (e.target.id === 'stuIn' && e.key === 'Enter') { addStu(); return; }
   if (e.target.id === 'joinIn' && e.key === 'Enter') { const c = e.target.value.trim(); if (/^\d{4}$/.test(c)) joinRoom(c); else $('#joinErr').textContent = t('badRoom'); return; }
   if (role === 'teacher' && tab === 'sentence' && (e.key === ' ' || e.key === 'Enter') && !e.target.isContentEditable && !/INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)) { e.preventDefault(); drawSentence(); }
