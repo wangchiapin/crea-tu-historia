@@ -188,6 +188,7 @@ details.bk>summary{padding:8px 10px;cursor:pointer;font-weight:600;display:flex;
 .roombar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 12px;margin-bottom:12px}
 .roombar .code{font-size:30px;font-weight:700;letter-spacing:.25em}
 .roombar .grow{flex:1;min-width:140px}
+.roomin a.btn{color:inherit;text-decoration:none}
 </style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="每天一分鐘 · Cada día unos minutos">
@@ -221,7 +222,11 @@ const T = {
   expired: ['這個房間已經結束了', '这个房间已经结束了'],
   loggingIn: ['登入中…（如果跳出視窗被擋，請允許彈出視窗）', '登入中…（如果跳出视窗被挡，请允许弹出视窗）'],
   loginFail: ['登入沒有完成，請再試一次', '登入没有完成，请再试一次'],
-  notOwner: ['連線功能僅限授權老師使用。單機版可以照常使用。', '连线功能仅限授权老师使用。单机版可以照常使用。'],
+  needSub: ['連線房間是訂閱功能。單機版可以照常使用。', '连线房间是订阅功能。单机版可以照常使用。'],
+  subOn: ['✓ 訂閱版', '✓ 订阅版'], freeOn: ['免費版', '免费版'], subscribe: ['看訂閱方案', '看订阅方案'],
+  upSub: ['上傳自己的圖片是訂閱功能。', '上传自己的图片是订阅功能。'],
+  otherAcct: ['這台裝置存的是另一個帳號的資料，這次不做雲端同步。', '这台装置存的是另一个帐号的资料，这次不做云端同步。'],
+  oldDevice: ['雲端還沒有你的資料。請先在平常上課的那台電腦登入一次。', '云端还没有你的资料。请先在平常上课的那台电脑登入一次。'],
   fullLogin: ['登入', '登入'], fullOn: ['✓ 完整版', '✓ 完整版'], logout: ['登出', '登出'], offline: ['單機版', '单机版'],
   connFail: ['連線失敗，請檢查網路後再試', '连线失败，请检查网路后再试'],
   tabS: ['造句抽選', '造句抽选'], tabStory: ['編故事', '编故事'], tabSet: ['設定', '设定'], tabErr: ['常錯語法', '常错语法'],
@@ -232,7 +237,7 @@ const T = {
   wbCopy: ['複製', '复制'], wbClear: ['清除', '清除'], wbClose: ['關閉', '关闭'], wbCopied: ['已複製白板內容', '已复制白板内容'], wbAsk: ['要清除白板上所有內容嗎？', '要清除白板上所有内容吗？'], wbPh: ['在這裡打字…', '在这里打字…'],
   errShort: ['✗ 用錯了', '✗ 用错了'], errShortOn: ['✓ 已記・取消', '✓ 已记・取消'],
   errMark: ['✗ 用錯了，記到常錯語法', '✗ 用错了，记到常错语法'], errDone: ['✓ 已記到', '✓ 已记到'], errUndo: ['（再按一次取消）', '（再按一次取消）'], pickStu: ['請先點選上方的學生姓名', '请先点选上方的学生姓名'],
-  errEmpty: ['還沒有紀錄。抽選時按「用錯了」就會記在這裡。', '还没有记录。抽选时按「用错了」就会记在这里。'], errAgain: ['再抽它', '再抽它'], delStu: ['刪除學生', '删除学生'], errNote: ['紀錄只存在這台裝置的瀏覽器裡。', '记录只存在这台装置的浏览器里。'], errCnt: ['次', '次'],
+  errEmpty: ['還沒有紀錄。抽選時按「用錯了」就會記在這裡。', '还没有记录。抽选时按「用错了」就会记在这里。'], errAgain: ['再抽它', '再抽它'], delStu: ['刪除學生', '删除学生'], errNote: ['紀錄存在這台裝置的瀏覽器裡；訂閱版登入後會同步到雲端。', '记录存在这台装置的浏览器里；订阅版登入后会同步到云端。'], errCnt: ['次', '次'],
   drawImg: ['只抽圖片', '只抽图片'], keepG: ['只換圖片', '只换图片'], noG: ['這次不抽語法點', '这次不抽语法点'], askImg: ['請看這張圖片，說一個句子', '请看这张图片，说一个句子'],
   draw: ['抽選', '抽选'], drawing: ['抽選中…', '抽选中…'],
   lblImg: ['圖片卡', '图片卡'], lblGram: ['語法點', '语法点'],
@@ -271,8 +276,8 @@ const T = {
   setCustom: ['自訂語法點', '自订语法点'], cTitle: ['語法點名稱，例如：連……都……', '语法点名称，例如：连……都……'],
   cEx: ['例句（選填）', '例句（选填）'], add: ['新增', '新增'], del: ['刪除', '删除'],
   setMine: ['我的圖片', '我的图片'], uAdd: ['＋ 上傳圖片', '＋ 上传图片'], uOn: ['會被抽到', '会被抽到'], uName: ['圖片名稱', '图片名称'], uWords: ['這張圖可以用的詞（用頓號隔開，可不填）', '这张图可以用的词（用顿号隔开，可不填）'],
-  uNote: ['照片會完整縮小放進 4:3 的框（不裁切，空白處補淡色），只存在這台裝置。連線時，抽到你的圖片才會傳給學生。上限 40 張。', '照片会完整缩小放进 4:3 的框（不裁切，空白处补淡色），只存在这台装置。连线时，抽到你的图片才会传给学生。上限 40 张。'],
-  uMax: ['最多 40 張，請先刪掉一些', '最多 40 张，请先删掉一些'], uFail: ['這張圖片沒辦法使用', '这张图片没办法使用'], uOk: ['已加入', '已加入'], uDefName: ['我的圖片', '我的图片'],
+  uNote: ['照片會完整縮小放進 4:3 的框（不裁切，空白處補淡色），訂閱版登入後會同步到雲端。連線時，抽到你的圖片才會傳給學生。上限 {n} 張。', '照片会完整缩小放进 4:3 的框（不裁切，空白处补淡色），订阅版登入后会同步到云端。连线时，抽到你的图片才会传给学生。上限 {n} 张。'],
+  uMax: ['最多 {n} 張，請先刪掉一些', '最多 {n} 张，请先删掉一些'], uFail: ['這張圖片沒辦法使用', '这张图片没办法使用'], uOk: ['已加入', '已加入'], uDefName: ['我的圖片', '我的图片'],
   setImgs: ['圖片卡（勾選＝會被抽到）', '图片卡（勾选＝会被抽到）'],
   setOther: ['其他', '其他'], noRepeat: ['抽過的不再重複（抽完一輪再重來）', '抽过的不再重复（抽完一轮再重来）'],
   poolEmpty: ['抽選範圍是空的，請到「設定」選至少一冊或自訂語法點，並勾選圖片', '抽选范围是空的，请到“设定”选至少一册或自订语法点，并勾选图片'],
@@ -301,30 +306,38 @@ function loadOpenCC() {
 const both = (s) => ({ tc: conv.toTW(s), sc: conv.toCN(s) });
 
 /* ================= 連線層 ================= */
-const FB = { cfg: { apiKey: 'AIzaSyC_YSDn2OH6_GKKwCq0d8QFNl3fYXzTC60', authDomain: 'memorma-24dab.firebaseapp.com', projectId: 'memorma-24dab', appId: '1:806709458465:web:f0d12acb2f911f2f165560' }, V: '12.17.1' };
+/* 2026-12-14 起全部接老師管理中心的 Firebase 專案（subscription-48d3c）。
+   老師用預設的 app 名稱（和老師管理中心一樣），所以在中心登入過，這裡就認得；學生另外用匿名身分，不會蓋掉老師的登入。 */
+const CENTRAL = { apiKey: 'AIzaSyCHZz8Hh7m45bJfZC9aK_f_NvUD-aUeuzU', authDomain: 'subscription-48d3c.firebaseapp.com', projectId: 'subscription-48d3c',
+  storageBucket: 'subscription-48d3c.firebasestorage.app', messagingSenderId: '276281656991', appId: '1:276281656991:web:de242ba22373816c3044aa' };
+/* 舊專案：只在搬你原本的雲端資料時讀一次 */
+const OLD_FB = { apiKey: 'AIzaSyC_YSDn2OH6_GKKwCq0d8QFNl3fYXzTC60', authDomain: 'memorma-24dab.firebaseapp.com', projectId: 'memorma-24dab', appId: '1:806709458465:web:f0d12acb2f911f2f165560' };
+const FB_V = '12.17.1';
+const ADMIN_EMAIL = 'a2224907@gmail.com', PLAN_OK = ['month', 'year', 'trial', 'pro'];
+const PORTAL_URL = 'https://wangchiapin.github.io/cadadiaunosminutos-share-zone/';
 const COL = 'sentence_rooms';
-let fbp = null;
-function fb() {
-  if (fbp) return fbp;
-  fbp = (async () => {
-    const CDN = 'https://www.gstatic.com/firebasejs/' + FB.V + '/';
+const fbApps = {};
+function fbApp(name, cfg) {
+  if (fbApps[name]) return fbApps[name];
+  fbApps[name] = (async () => {
+    const CDN = 'https://www.gstatic.com/firebasejs/' + FB_V + '/';
     const A = await import(CDN + 'firebase-app.js');
     const Au = await import(CDN + 'firebase-auth.js');
     const F = await import(CDN + 'firebase-firestore.js');
-    const app = A.initializeApp(FB.cfg, 'sentencedraw');
+    const app = A.initializeApp(cfg, name);
     const auth = Au.getAuth(app);
-    await auth.authStateReady();   /* 先等瀏覽器還原上次的登入（授權老師的 Google 登入），不然會被匿名登入蓋掉 */
-    if (!auth.currentUser) await Au.signInAnonymously(auth);
+    await auth.authStateReady();   /* 先等瀏覽器還原上次的登入 */
     return { F, Au, auth, db: F.getFirestore(app) };
-  })().catch((e) => { fbp = null; throw e; });
-  return fbp;
+  })().catch((e) => { delete fbApps[name]; throw e; });
+  return fbApps[name];
 }
-async function authed() { const x = await fb(); if (!x.auth.currentUser) await x.Au.signInAnonymously(x.auth); return x; }
+const fb = () => fbApp('[DEFAULT]', CENTRAL);
+async function studentFb() { const x = await fbApp('sdroom', CENTRAL); if (!x.auth.currentUser) await x.Au.signInAnonymously(x.auth); return x; }
 const rnd4 = () => String(Math.floor(1000 + Math.random() * 9000));
 
 const FireSync = {
   async create(doc) {
-    const { F, db, auth } = await authed();
+    const { F, db, auth } = await fb();
     for (let i = 0; i < 12; i++) {
       const code = rnd4();
       try {
@@ -334,10 +347,10 @@ const FireSync = {
     }
     throw new Error('no-code');
   },
-  async publish(code, doc) { const { F, db } = await authed(); await F.updateDoc(F.doc(db, COL, code), doc); },
-  async close(code) { const { F, db } = await authed(); await F.deleteDoc(F.doc(db, COL, code)); },
+  async publish(code, doc) { const { F, db } = await fb(); await F.updateDoc(F.doc(db, COL, code), doc); },
+  async close(code) { const { F, db } = await fb(); await F.deleteDoc(F.doc(db, COL, code)); },
   async subscribe(code, cb, errcb) {
-    const { F, db } = await authed();
+    const { F, db } = await studentFb();
     return F.onSnapshot(F.doc(db, COL, code), (snap) => {
       const d = snap.exists() ? snap.data() : null;
       if (d && d.expireAt && d.expireAt.toMillis && d.expireAt.toMillis() < Date.now()) return cb(null);
@@ -388,11 +401,11 @@ async function ensureTeacherData() {
   teacherDataReady = true;
   const imgsLoaded = loadUserImgs().then(() => { if (role === 'teacher' && UIMGS.length) render(); });
   if (LOCAL) await loadOwnerData();
-  else if (lsGet('sd_owner') !== '1') fb().catch(() => {});   /* 先連好，登入視窗才不會因為等太久被瀏覽器擋掉 */
-  else imgsLoaded.then(() => verifyOwner()).then((ok) => { if (ok && role === 'teacher') render(); });
+  else { const ready = fb(); ready.catch(() => {}); imgsReady = imgsLoaded; imgsLoaded.then(restoreLogin).then(() => { if (me && role === 'teacher') render(); }); }   /* 先連好，登入視窗才不會被瀏覽器擋掉 */
 }
-/* ---- 授權老師（只有你的 Gmail）：登入後才載入第 3–6 冊語法點和例句，並且才能開連線 ---- */
-let owner = false;
+/* ---- 登入身分 ----
+   owner＝Ben 本人（第 3–6 冊語法點和例句只給他）；full＝Ben 或訂閱中的老師（連線房間、雲端同步、上傳圖片） */
+let owner = false, me = null, full = LOCAL, imgsReady = Promise.resolve();
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
 async function loadOwnerData() {
@@ -403,99 +416,148 @@ async function loadOwnerData() {
   window.GRAMMAR_LITE.points = window.GRAMMAR_LITE.points.concat(M.points);
   Object.assign(window.GRAMMAR_LITE.books, M.books);
   window.SD_RULEX = window.SD_RULEX.concat((window.SD_RULES_MORE || []).map((r) => ({ re: new RegExp(r.re), s: r.s })));
-  owner = true;
+  owner = true; full = true;
 }
-/* ---- 授權老師雲端同步：設定、學生、常錯紀錄、自訂語法點、自己上傳的圖片，登入後存在你的 Firebase（只有你的 Gmail 讀得到） ---- */
-const CLOUD = 'sentence_owner_data';
+/* ---- 雲端同步（訂閱版）：設定、學生、常錯紀錄、自訂語法點、自己上傳的圖片，每位老師各自一份，只有本人讀得到 ---- */
+const CLOUD = 'sentence_teachers';   // sentence_teachers/{uid}/data/{settings｜imgidx｜img_…}
 const SYNC_KEYS = ['lang', 'books', 'excluded', 'customs', 'imgsOff', 'showHints', 'storyTimer', 'timerSel', 'autoTimer', 'noRepeat', 'stus', 'stu', 'errs', 'rangeInit', 'rangeBooks', 'ann'];
+const SUB_UMAX = 20;                 // 訂閱老師自己上傳的圖片上限（中心專案的免費額度是大家共用的）
 let cloudOK = false, cloudTm = null;
+const cdoc = (F, db, id) => F.doc(db, CLOUD, me.uid, 'data', id);
 function cloudSoon() { if (!cloudOK) return; clearTimeout(cloudTm); cloudTm = setTimeout(cloudPush, 1500); }
 async function cloudPush() {
   try {
     const { F, db } = await fb(); const o = {}; SYNC_KEYS.forEach((k) => { o[k] = S[k]; });
-    await F.setDoc(F.doc(db, CLOUD, 'settings'), { ts: S.ts || Date.now(), data: JSON.stringify(o) });
+    await F.setDoc(cdoc(F, db, 'settings'), { ts: S.ts || Date.now(), data: JSON.stringify(o) });
   } catch (e) { console.error('cloudPush', e); }
 }
+function applyCloud(d) {
+  Object.assign(S, JSON.parse(d.data)); S.ts = d.ts;
+  lsSet(LS_KEY, JSON.stringify(S));
+}
+/* 把舊專案（memorma）裡的雲端資料帶過來：只有 Ben、只在新雲端還是空的時候做，且這台要還保有舊的登入 */
+async function migrateOld() {
+  try {
+    const { F, db, auth } = await fbApp('sentencedraw', OLD_FB);
+    if (!auth.currentUser || auth.currentUser.isAnonymous) return false;
+    const old = (id) => F.getDoc(F.doc(db, 'sentence_owner_data', id));
+    const set = await old('settings');
+    if (set.exists() && (lsGet('sd_cloud') !== '1' || (set.data().ts || 0) > (S.ts || 0))) applyCloud(set.data());
+    const idx = await old('imgidx');
+    for (const id of (idx.exists() ? (idx.data().ids || []) : []).filter((x) => !UIMGS.some((u) => u.id === x))) {
+      const d = await old('img_' + id);
+      if (d.exists()) { const r = d.data(); await idbDo('readwrite', (st) => st.put(r)); UIMGS.push(r); }
+    }
+    return true;   /* 舊的登入還在，舊雲端讀得到 */
+  } catch (e) { console.error('migrateOld', e); return false; }
+}
 async function cloudInit() {
-  if (LOCAL) return;
+  cloudOK = false;
+  if (LOCAL || !full || !me) return;
+  const prev = lsGet('sd_uid');
+  if (prev && prev !== me.uid) { toast(t('otherAcct'), 8000); return; }
   try {
     const { F, db } = await fb();
-    const snap = await F.getDoc(F.doc(db, CLOUD, 'settings'));
-    if (snap.exists() && (lsGet('sd_cloud') !== '1' || (snap.data().ts || 0) > (S.ts || 0))) {   /* 這台第一次連雲端：以雲端為準 */
-      Object.assign(S, JSON.parse(snap.data().data)); S.ts = snap.data().ts;
-      try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {}
+    const snap = await F.getDoc(cdoc(F, db, 'settings'));
+    if (snap.exists() && (lsGet('sd_cloud2') !== '1' || (snap.data().ts || 0) > (S.ts || 0))) {   /* 這台第一次連雲端：以雲端為準 */
+      applyCloud(snap.data());
       cloudOK = true;
-    } else { cloudOK = true; await cloudPush(); }
-    lsSet('sd_cloud', '1');
+    } else {
+      if (!snap.exists() && owner && !(await migrateOld()) && lsGet('sd_cloud') !== '1') { toast(t('oldDevice'), 8000); return; }   /* 沒同步過的裝置不要先佔位，免得蓋掉上課電腦的資料 */
+      cloudOK = true; S.ts = S.ts || Date.now(); await cloudPush();
+    }
+    lsSet('sd_uid', me.uid); lsSet('sd_cloud2', '1');
     await syncImgs();
   } catch (e) { console.error('cloudInit', e); }
 }
 async function syncImgs() {
   const { F, db } = await fb();
-  const idxRef = F.doc(db, CLOUD, 'imgidx');
+  const idxRef = cdoc(F, db, 'imgidx');
   const snap = await F.getDoc(idxRef);
   let remote = snap.exists() ? (snap.data().ids || []) : [];
-  let known = []; try { known = JSON.parse(lsGet('sd_imgsynced') || '[]'); } catch (e) {}
-  let changed = false;
+  let known = []; try { known = JSON.parse(lsGet('sd_imgsynced2') || '[]'); } catch (e) {}
   /* 別的電腦刪掉的圖，這台也刪 */
   for (const i of UIMGS.filter((x) => known.includes(x.id) && !remote.includes(x.id))) { await idbDo('readwrite', (st) => st.delete(i.id)); UIMGS = UIMGS.filter((x) => x.id !== i.id); }
-  /* 這台有、雲端沒有的，上傳 */
-  for (const i of UIMGS.filter((x) => !remote.includes(x.id))) { await F.setDoc(F.doc(db, CLOUD, 'img_' + i.id), i); remote.push(i.id); changed = true; }
+  /* 這台有、雲端沒有的，上傳（先寫清單再寫圖片，規則會核對清單） */
+  for (const i of UIMGS.filter((x) => !remote.includes(x.id))) {
+    if (!owner && remote.length >= SUB_UMAX) break;
+    remote = remote.concat(i.id); await F.setDoc(idxRef, { ids: remote }); await F.setDoc(cdoc(F, db, 'img_' + i.id), i);
+  }
   /* 雲端有、這台沒有的，下載 */
   for (const id of remote.filter((x) => !UIMGS.some((u) => u.id === x))) {
-    const d = await F.getDoc(F.doc(db, CLOUD, 'img_' + id));
+    const d = await F.getDoc(cdoc(F, db, 'img_' + id));
     if (d.exists()) { const r = d.data(); await idbDo('readwrite', (st) => st.put(r)); UIMGS.push(r); }
   }
   UIMGS.sort((a, b) => a.t - b.t);
-  if (changed) await F.setDoc(idxRef, { ids: remote });
-  lsSet('sd_imgsynced', JSON.stringify(remote));
+  lsSet('sd_imgsynced2', JSON.stringify(remote));
 }
 async function cloudImgPut(rec) {
   if (!cloudOK || LOCAL) return;
   try {
     const { F, db } = await fb();
-    await F.setDoc(F.doc(db, CLOUD, 'img_' + rec.id), rec);
-    const ref = F.doc(db, CLOUD, 'imgidx'); const sn = await F.getDoc(ref); const ids = sn.exists() ? (sn.data().ids || []) : [];
-    if (!ids.includes(rec.id)) { ids.push(rec.id); await F.setDoc(ref, { ids }); }
-    let known = []; try { known = JSON.parse(lsGet('sd_imgsynced') || '[]'); } catch (e) {}
-    if (!known.includes(rec.id)) lsSet('sd_imgsynced', JSON.stringify(known.concat(rec.id)));
+    const ref = cdoc(F, db, 'imgidx'); const sn = await F.getDoc(ref); const ids = sn.exists() ? (sn.data().ids || []) : [];
+    if (!ids.includes(rec.id)) { if (!owner && ids.length >= SUB_UMAX) return; ids.push(rec.id); await F.setDoc(ref, { ids }); }
+    await F.setDoc(cdoc(F, db, 'img_' + rec.id), rec);
+    let known = []; try { known = JSON.parse(lsGet('sd_imgsynced2') || '[]'); } catch (e) {}
+    if (!known.includes(rec.id)) lsSet('sd_imgsynced2', JSON.stringify(known.concat(rec.id)));
   } catch (e) { console.error('cloudImgPut', e); }
 }
 async function cloudImgDel(id) {
   if (!cloudOK || LOCAL) return;
   try {
     const { F, db } = await fb();
-    await F.deleteDoc(F.doc(db, CLOUD, 'img_' + id));
-    const ref = F.doc(db, CLOUD, 'imgidx'); const sn = await F.getDoc(ref);
+    await F.deleteDoc(cdoc(F, db, 'img_' + id));
+    const ref = cdoc(F, db, 'imgidx'); const sn = await F.getDoc(ref);
     await F.setDoc(ref, { ids: (sn.exists() ? (sn.data().ids || []) : []).filter((x) => x !== id) });
-    let known = []; try { known = JSON.parse(lsGet('sd_imgsynced') || '[]'); } catch (e) {}
-    lsSet('sd_imgsynced', JSON.stringify(known.filter((x) => x !== id)));
+    let known = []; try { known = JSON.parse(lsGet('sd_imgsynced2') || '[]'); } catch (e) {}
+    lsSet('sd_imgsynced2', JSON.stringify(known.filter((x) => x !== id)));
   } catch (e) { console.error('cloudImgDel', e); }
 }
-async function checkOwner() {
-  try { const { F, db } = await fb(); await F.getDoc(F.doc(db, 'sentence_owner', 'me')); return true; } catch (e) { checkOwner.err = e.code || e.message || ''; return false; }
+/* 看登入的人是誰、有沒有訂閱 */
+let applying = null;
+function applyUser(user) {
+  if (applying) return applying;
+  applying = (async () => {
+    const { F, db } = await fb();
+    const admin = user.email === ADMIN_EMAIL && user.emailVerified;
+    let sub = admin;
+    if (!admin) {
+      /* 第一次登入要留會員資料，你才能在分享區後台幫他開通 */
+      try { const m = F.doc(db, 'site_members', user.uid); if (!(await F.getDoc(m)).exists()) await F.setDoc(m, { email: user.email || '', name: (user.displayName || '').slice(0, 100), createdAt: F.serverTimestamp() }); } catch (e) { console.warn('member', e); }
+      try {
+        const d = await F.getDoc(F.doc(db, 'site_plans', user.uid)); const x = d.exists() ? d.data() : null;
+        const exp = x && x.expiresAt && x.expiresAt.toMillis ? x.expiresAt.toMillis() : 0;
+        sub = !!x && PLAN_OK.includes(x.plan) && exp > Date.now();
+      } catch (e) { console.warn('plan', e); }
+    }
+    me = { uid: user.uid, admin };
+    full = sub;
+    if (admin) await loadOwnerData();
+    await imgsReady;
+    await cloudInit();
+  })().finally(() => { applying = null; });
+  return applying;
 }
-async function verifyOwner() {
+async function restoreLogin() {
   try {
-    const { auth } = await fb(); await auth.authStateReady();
-    if (!auth.currentUser || auth.currentUser.isAnonymous) { lsSet('sd_owner', null); return false; }
-    if (!(await checkOwner())) { lsSet('sd_owner', null); return false; }
-    await loadOwnerData(); await cloudInit(); return true;
-  } catch (e) { return false; }
+    const { auth } = await fb();
+    if (auth.currentUser && !auth.currentUser.isAnonymous) await applyUser(auth.currentUser);
+  } catch (e) { console.warn('restoreLogin', e); }
 }
-async function ownerLogin() {
+async function login() {
   let x;
   toast(t('loggingIn'), 4000);
   try { x = await fb(); } catch (e) { toast(t('connFail') + '（' + (e.code || e.message || e) + '）', 8000); console.error(e); return false; }
-  try { await x.auth.authStateReady(); if (!x.auth.currentUser || x.auth.currentUser.isAnonymous) await x.Au.signInWithPopup(x.auth, new x.Au.GoogleAuthProvider()); }
-  catch (e) { toast(t('loginFail') + '（' + (e.code || e.message || e) + '）', 8000); console.error(e); return false; }
-  if (!(await checkOwner())) { try { await x.Au.signOut(x.auth); } catch (e) {} lsSet('sd_owner', null); toast(t('notOwner') + '（' + (checkOwner.err || '') + '）', 8000); return false; }
-  lsSet('sd_owner', '1'); await loadOwnerData(); await cloudInit(); return true;
+  try {
+    if (!x.auth.currentUser || x.auth.currentUser.isAnonymous) await x.Au.signInWithPopup(x.auth, new x.Au.GoogleAuthProvider());
+    await applyUser(x.auth.currentUser);
+  } catch (e) { toast(t('loginFail') + '（' + (e.code || e.message || e) + '）', 8000); console.error(e); return false; }
+  return true;
 }
-async function ownerLogout() {
+async function logout() {
   cloudOK = false;
   try { const x = await fb(); await x.Au.signOut(x.auth); } catch (e) {}
-  lsSet('sd_owner', null); location.reload();
+  location.reload();
 }
 
 /* ================= 語法點池 ================= */
@@ -601,7 +663,9 @@ function roomBar() {
     return '<span class="roomin"><span class="pill live">' + t('live') + '</span><span class="note">' + t('roomLabel') + '</span><span class="code" id="roomCode">' + room.code + '</span>' +
       '<button class="btn small" data-a="copylink" data-url="' + esc(url) + '" title="' + esc(t('roomHelp')) + '">' + t('copyLink') + '</button><button class="btn small danger" data-a="endroom">' + t('endRoom') + '</button></span>';
   }
-  const acct = LOCAL ? '' : (owner ? '<span class="pill live">' + t('fullOn') + '</span><button class="btn small" data-a="ologout">' + t('logout') + '</button>' : '<button class="btn small" data-a="ologin">' + t('fullLogin') + '</button>');
+  const planPill = owner ? '<span class="pill live">' + t('fullOn') + '</span>' : full ? '<span class="pill live">' + t('subOn') + '</span>'
+    : '<span class="pill">' + t('freeOn') + '</span><a class="btn small" href="' + PORTAL_URL + '" target="_blank" rel="noopener">' + t('subscribe') + '</a>';
+  const acct = LOCAL ? '' : (me ? planPill + '<button class="btn small" data-a="ologout">' + t('logout') + '</button>' : '<button class="btn small" data-a="ologin">' + t('fullLogin') + '</button>');
   return '<span class="roomin">' + acct + '<span class="pill" title="' + esc(t('netOffer')) + '">' + t('online') + '</span>' + (roomBusy ? '<span class="note">' + t('creating') + '</span>' : '') + '<button class="btn small primary" data-a="openroom"' + (roomBusy ? ' disabled' : '') + '>' + t('openRoom') + '</button></span>';
 }
 function curG() { return cur.g ? { title: gText(cur.g), tag: gTag(cur.g), ann: cur.gAnn || null } : null; }
@@ -793,6 +857,7 @@ function teacherStory() {
 
 /* ---- 自己上傳圖片 ---- */
 const UMAX = 40;
+const umax = () => (owner || LOCAL ? UMAX : SUB_UMAX);
 function idb() {
   return new Promise((res, rej) => {
     const r = indexedDB.open('sd_user_imgs', 1);
@@ -819,9 +884,10 @@ function fileToJpeg(file) {
   });
 }
 async function addUserImgs(files) {
+  if (!full) { toast(t('upSub')); return; }
   let n = 0;
   for (const f of files) {
-    if (UIMGS.length >= UMAX) { toast(t('uMax')); break; }
+    if (UIMGS.length >= umax()) { toast(t('uMax').replace('{n}', umax())); break; }
     if (!/^image\//.test(f.type)) continue;
     try {
       const src = await fileToJpeg(f);
@@ -837,9 +903,10 @@ function userImgsHtml() {
     '<input type="text" data-a="uname" value="' + esc(SC() ? i.name.sc : i.name.tc) + '" placeholder="' + esc(t('uName')) + '" maxlength="20">' +
     '<input type="text" data-a="uwords" value="' + esc(i.words.map((w) => (SC() ? w.sc : w.tc)).join('、')) + '" placeholder="' + esc(t('uWords')) + '">' +
     '<div class="row"><label><input type="checkbox" data-a="img" data-v="' + i.id + '"' + (S.imgsOff.includes(i.id) ? '' : ' checked') + '> ' + t('uOn') + '</label><button class="btn small danger" data-a="udel" data-v="' + i.id + '">' + t('del') + '</button></div></div></div>').join('');
-  return '<div class="sec"><h2>' + t('setMine') + ' <span class="note">' + UIMGS.length + '/' + UMAX + '</span></h2>' +
-    '<div class="row"><label class="btn primary" for="uFile">' + t('uAdd') + '</label><input type="file" id="uFile" accept="image/*" multiple hidden></div>' +
-    '<p class="note" style="margin:8px 0">' + t('uNote') + '</p>' + (rows ? '<div class="ulist">' + rows + '</div>' : '') + '</div>';
+  return '<div class="sec"><h2>' + t('setMine') + ' <span class="note">' + UIMGS.length + (full ? '/' + umax() : '') + '</span></h2>' +
+    (full ? '<div class="row"><label class="btn primary" for="uFile">' + t('uAdd') + '</label><input type="file" id="uFile" accept="image/*" multiple hidden></div>' +
+      '<p class="note" style="margin:8px 0">' + t('uNote').replace('{n}', umax()) + '</p>'
+      : '<p class="note" style="margin:8px 0">' + t('upSub') + ' <a href="' + PORTAL_URL + '" target="_blank" rel="noopener">' + t('subscribe') + '</a></p>') + (rows ? '<div class="ulist">' + rows + '</div>' : '') + '</div>';
 }
 function customGroup() {
   const n = S.customs.filter((c) => c.on).length;
@@ -1026,7 +1093,10 @@ function tmCmd(what, quiet) {
 
 async function openRoom() {
   if (roomBusy || room) return;
-  if (!LOCAL && !owner) { roomBusy = true; render(); const ok = await ownerLogin(); roomBusy = false; if (!ok) { render(); return; } }
+  if (!LOCAL && !full) {
+    roomBusy = true; render(); const ok = me ? true : await login(); roomBusy = false;
+    if (!ok || !full) { render(); if (ok) toast(t('needSub'), 6000); return; }
+  }
   roomBusy = true; render();
   try { const code = await Sync.create(roomDoc()); room = { code }; }
   catch (e) { toast(t('connFail')); console.error(e); }
@@ -1292,8 +1362,8 @@ document.addEventListener('click', async (e) => {
     case 'tmpause': tmCmd('pause'); break;
     case 'tmrestart': tmCmd('restart'); break;
     case 'timerstop': tmCmd('stop'); break;
-    case 'ologin': { if (await ownerLogin()) render(); break; }
-    case 'ologout': ownerLogout(); break;
+    case 'ologin': { if (await login()) render(); break; }
+    case 'ologout': logout(); break;
     case 'openroom': openRoom(); break;
     case 'endroom': endRoom(); break;
     case 'copylink': try { await navigator.clipboard.writeText(el.dataset.url); toast(t('copied')); } catch (er) { prompt('', el.dataset.url); } break;

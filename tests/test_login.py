@@ -1,0 +1,148 @@
+# 登入／訂閱／雲端／房間測試。用假的 Firebase（不連網、不碰真資料；資料庫規則不在這裡測）。
+# 執行：python3 tests/test_login.py
+import json, os, subprocess, sys, time
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PORT = 8791
+URL = f'http://localhost:{PORT}/index.html'
+
+APP_JS = "export const initializeApp = (cfg, name) => ({ name: name || '[DEFAULT]', projectId: cfg.projectId });"
+AUTH_JS = """
+const K = (a) => 'mock_auth_' + a.name;
+const mk = (a) => ({ app: a, get currentUser() { return JSON.parse(localStorage.getItem(K(a)) || 'null'); }, authStateReady: async () => {} });
+export const getAuth = mk;
+export class GoogleAuthProvider {}
+export const signInWithPopup = async (au) => localStorage.setItem(K(au.app), localStorage.getItem('mock_popup_user'));
+export const signInAnonymously = async (au) => localStorage.setItem(K(au.app), JSON.stringify({ uid: 'anon1', isAnonymous: true }));
+export const signOut = async (au) => localStorage.removeItem(K(au.app));
+"""
+FS_JS = """
+const db_ = () => JSON.parse(localStorage.getItem('mock_db') || '{}');
+const save = (d) => localStorage.setItem('mock_db', JSON.stringify(d));
+export const getFirestore = (app) => app.projectId;
+export const doc = (db, ...p) => db + '/' + p.join('/');
+const wrap = (v) => v && v.__ts ? { toMillis: () => v.__ts } : v;
+const snap = (v) => ({ exists: () => !!v, data: () => v && Object.fromEntries(Object.entries(v).map(([k, x]) => [k, wrap(x)])) });
+export const getDoc = async (r) => snap(db_()[r]);
+export const setDoc = async (r, v) => { const d = db_(); d[r] = v; save(d); };
+export const updateDoc = async (r, v) => { const d = db_(); d[r] = Object.assign({}, d[r], v); save(d); };
+export const deleteDoc = async (r) => { const d = db_(); delete d[r]; save(d); };
+export const serverTimestamp = () => ({ __ts: Date.now() });
+export const Timestamp = { fromMillis: (ms) => ({ __ts: ms }) };
+export const onSnapshot = (r, cb) => { cb(snap(db_()[r])); const h = () => cb(snap(db_()[r])); window.addEventListener('storage', h); return () => window.removeEventListener('storage', h); };
+"""
+C, O = 'subscription-48d3c', 'memorma-24dab'
+ADMIN = {'uid': 'ben', 'email': 'a2224907@gmail.com', 'emailVerified': True, 'isAnonymous': False}
+SUB = {'uid': 'sub1', 'email': 'sub@example.com', 'emailVerified': True, 'isAnonymous': False}
+FREE = {'uid': 'free1', 'email': 'free@example.com', 'emailVerified': True, 'isAnonymous': False}
+PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000' '1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082')
+PLAN = {f'{C}/site_plans/sub1': {'plan': 'month', 'expiresAt': {'__ts': int(time.time() * 1000) + 86400000}}}
+fails = []
+
+def check(name, ok):
+    print(('PASS ' if ok else 'FAIL ') + name)
+    if not ok: fails.append(name)
+
+def route(r):
+    u = r.request.url
+    for key, body in (('firebase-app.js', APP_JS), ('firebase-auth.js', AUTH_JS), ('firebase-firestore.js', FS_JS)):
+        if u.endswith(key): return r.fulfill(body=body, content_type='text/javascript', headers={'access-control-allow-origin': '*'})
+    if u.startswith(f'http://localhost:{PORT}/'): return r.continue_()
+    return r.abort()
+
+def device(browser, init, width=1280):
+    ctx = browser.new_context(viewport={'width': width, 'height': 800})
+    ctx.route('**/*', route)
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(URL)
+    pg.evaluate('(o) => { for (const [k, v] of Object.entries(o)) localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); }', init)
+    pg.goto(URL)
+    return ctx, pg, errs
+
+def teacher(pg):
+    pg.click('[data-a="teacher"]'); pg.wait_for_selector('[data-a="draw"]'); pg.wait_for_timeout(900)
+
+db = lambda pg: pg.evaluate('JSON.parse(localStorage.getItem("mock_db") || "{}")')
+top = lambda pg: pg.inner_text('.ttop')
+def upload(pg, n):
+    pg.set_input_files('#uFile', [{'name': f'p{i}.png', 'mimeType': 'image/png', 'buffer': PNG} for i in range(n)]); pg.wait_for_timeout(2500)
+
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '-d', ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1)
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+
+        # 1 免費老師
+        ctx, pg, errs = device(b, {'mock_popup_user': FREE, 'mock_db': {}})
+        teacher(pg)
+        check('未登入：有登入鈕', pg.is_visible('[data-a="ologin"]'))
+        pg.click('[data-a="openroom"]'); pg.wait_for_timeout(1500)
+        check('免費：顯示免費版和訂閱方案', '免費版' in top(pg) and '看訂閱方案' in top(pg))
+        d = db(pg)
+        check('免費：開不了房間', not any('sentence_rooms' in k for k in d))
+        check('免費：留下會員資料、不上傳雲端', f'{C}/site_members/free1' in d and not any('sentence_teachers' in k for k in d))
+        pg.click('[data-a="tab"][data-v="set"]')
+        check('免費：沒有上傳圖片鈕', pg.query_selector('#uFile') is None and '訂閱功能' in pg.inner_text('#app'))
+        check('免費：看不到第 3 冊', '第3冊' not in pg.inner_text('#app') and pg.evaluate('!window.GRAMMAR_MORE'))
+        check('免費：沒有錯誤', not errs); ctx.close()
+
+        # 2 訂閱老師（在中心登入過＝預設 app 已有登入）
+        ctx, pg, errs = device(b, {'mock_auth_[DEFAULT]': SUB, 'mock_db': PLAN})
+        teacher(pg)
+        check('訂閱：不用再登入', '訂閱版' in top(pg))
+        check('訂閱：設定存到自己的位置', f'{C}/sentence_teachers/sub1/data/settings' in db(pg))
+        check('訂閱：看不到第 3 冊', pg.evaluate('!window.GRAMMAR_MORE'))
+        pg.click('[data-a="tab"][data-v="set"]'); upload(pg, 22)
+        d = db(pg)
+        imgs = [k for k in d if '/sub1/data/img_u_' in k]
+        check('訂閱：圖片最多 20 張', len(imgs) == 20 and len(d[f'{C}/sentence_teachers/sub1/data/imgidx']['ids']) == 20)
+        pg.click('[data-a="tab"][data-v="sentence"]'); pg.click('[data-a="openroom"]'); pg.wait_for_selector('#roomCode')
+        code = pg.inner_text('#roomCode')
+        check('訂閱：開房在中心專案', db(pg)[f'{C}/sentence_rooms/{code}']['hostUid'] == 'sub1')
+        pg.click('[data-a="draw"]'); pg.wait_for_timeout(1800)
+        st = ctx.new_page(); st.goto(f'{URL}?room={code}'); st.wait_for_selector('.gtitle', timeout=5000)
+        check('學生：進房看得到語法點', st.inner_text('.gtitle') != '')
+        check('學生：匿名身分不蓋掉老師登入', st.evaluate('JSON.parse(localStorage.getItem("mock_auth_[DEFAULT]")).uid') == 'sub1')
+        check('訂閱：沒有錯誤', not errs); ctx.close()
+
+        # 3 Ben：舊雲端資料搬過來，這台原有的圖片不能不見
+        old = {f'{O}/sentence_owner_data/settings': {'ts': 5000, 'data': json.dumps({'stus': [{'id': 's1', 'n': '舊學生'}]})},
+               f'{O}/sentence_owner_data/imgidx': {'ids': ['u_old1']},
+               f'{O}/sentence_owner_data/img_u_old1': {'id': 'u_old1', 'src': 'data:image/jpeg;base64,AAAA', 'name': {'tc': '舊圖', 'sc': '旧图'}, 'words': [], 't': 1}}
+        ctx, pg, errs = device(b, {'mock_auth_[DEFAULT]': ADMIN, 'mock_auth_sentencedraw': ADMIN, 'mock_db': old, 'sd_cloud': '1', 'sd_imgsynced': ['u_old1'], 'sd_settings_v1': {'ts': 10, 'rangeInit': True, 'rangeBooks': [1, 2, 3, 4, 5, 6]}})
+        teacher(pg)
+        d = db(pg); base = f'{C}/sentence_teachers/ben/data/'
+        check('Ben：完整版、第 3 冊載入', '完整版' in top(pg) and pg.evaluate('!!window.GRAMMAR_MORE'))
+        check('Ben：舊設定搬過來', '舊學生' in d.get(base + 'settings', {}).get('data', ''))
+        check('Ben：舊圖片搬過來', base + 'img_u_old1' in d)
+        check('Ben：舊雲端資料原封不動', all(k in d for k in old))
+        check('Ben：畫面有舊學生', '舊學生' in pg.inner_text('#app'))
+        check('Ben：沒有錯誤', not errs); ctx.close()
+
+        # 4 Ben 在沒同步過的裝置先登入：不能先佔位
+        ctx, pg, errs = device(b, {'mock_auth_[DEFAULT]': ADMIN, 'mock_db': {}})
+        teacher(pg)
+        check('Ben 空白裝置：不寫雲端', not any('sentence_teachers' in k for k in db(pg)))
+        ctx.close()
+
+        # 5 同一台裝置換帳號：不把前一個人的資料傳上去
+        ctx, pg, errs = device(b, {'mock_auth_[DEFAULT]': SUB, 'mock_db': PLAN, 'sd_uid': 'someoneElse', 'sd_settings_v1': {'stus': [{'id': 's9', 'n': '別人的學生'}]}})
+        teacher(pg)
+        check('換帳號：不做雲端同步', not any('sentence_teachers' in k for k in db(pg)))
+        ctx.close()
+
+        # 6 單機測試模式照舊
+        ctx, pg, errs = device(b, {})
+        pg.goto(URL + '?local=1'); teacher(pg)
+        pg.click('[data-a="draw"]'); pg.wait_for_timeout(1500)
+        check('單機：抽選正常', pg.query_selector('.gtitle') is not None and not errs)
+        ctx.close()
+        b.close()
+finally:
+    srv.terminate()
+print('失敗', len(fails), '項' if fails else '項，全部通過')
+sys.exit(1 if fails else 0)
