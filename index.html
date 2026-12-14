@@ -894,7 +894,7 @@ function teacherStory() {
   const show = isStory && cur.story;
   return '<div class="sec"><h2>' + t('storyIn') + '</h2><textarea id="storyIn" placeholder="' + esc(t('storyPh')) + '"></textarea>' +
     '<div class="row" style="margin-top:8px"><button class="btn primary" data-a="storygo">' + t('storyGo') + '</button><button class="btn" data-a="storyimg">' + t('storyImg') + '</button>' + annChecks() +
-    '</div></div>' + (isStory ? timerPanel() : '') +
+    '</div></div>' + (isStory ? '<div class="ctl more">' + timerPanel() + '</div>' : '') +
     (isStory && cur.img ? '<div class="cards">' + imgCard(cur.img) + '<div class="story">' + (show ? '' : '<div class="lab">' + t('storyLab') + '</div>') + '<div class="s">' + esc(show ? (SC() ? cur.story.sc : cur.story.tc) : '—') + '</div>' + (show ? annHtml(cur.story) : '<div class="ask">' + t('askStory') + '</div>') + '</div></div>' : '') +
     (isStory ? hintsHtml() : '');
 }
