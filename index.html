@@ -189,7 +189,8 @@ details.bk>summary{padding:8px 10px;cursor:pointer;font-weight:600;display:flex;
 .roombar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 12px;margin-bottom:12px}
 .roombar .code{font-size:30px;font-weight:700;letter-spacing:.25em}
 .roombar .grow{flex:1;min-width:140px}
-.roomin a.btn{color:inherit;text-decoration:none}
+.acct{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:var(--mute)}
+.acct .who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acct .btn{flex:none;padding:4px 10px;font-size:13px;color:var(--ink);text-decoration:none}
 </style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="每天一分鐘 · Cada día unos minutos">
@@ -224,11 +225,11 @@ const T = {
   loggingIn: ['登入中…（如果跳出視窗被擋，請允許彈出視窗）', '登入中…（如果跳出视窗被挡，请允许弹出视窗）'],
   loginFail: ['登入沒有完成，請再試一次', '登入没有完成，请再试一次'],
   needSub: ['連線房間是訂閱功能。單機版可以照常使用。', '连线房间是订阅功能。单机版可以照常使用。'],
-  subOn: ['✓ 訂閱版', '✓ 订阅版'], freeOn: ['免費版', '免费版'], subscribe: ['看訂閱方案', '看订阅方案'],
+  roleAdmin: ['管理員', '管理员'], roleSub: ['訂閱版', '订阅版'], freeOn: ['免費版', '免费版'], subscribe: ['看訂閱方案', '看订阅方案'],
   upSub: ['上傳自己的圖片是訂閱功能。', '上传自己的图片是订阅功能。'],
   otherAcct: ['這台裝置存的是另一個帳號的資料，這次不做雲端同步。', '这台装置存的是另一个帐号的资料，这次不做云端同步。'],
   oldDevice: ['雲端還沒有你的資料。請先在平常上課的那台電腦登入一次。', '云端还没有你的资料。请先在平常上课的那台电脑登入一次。'],
-  fullLogin: ['登入', '登入'], fullOn: ['✓ 完整版', '✓ 完整版'], logout: ['登出', '登出'], offline: ['單機版', '单机版'],
+  fullLogin: ['登入', '登入'], logout: ['登出', '登出'], offline: ['單機版', '单机版'],
   connFail: ['連線失敗，請檢查網路後再試', '连线失败，请检查网路后再试'],
   tabS: ['造句抽選', '造句抽选'], tabStory: ['編故事', '编故事'], tabSet: ['設定', '设定'], tabErr: ['常錯語法', '常错语法'],
   annDe: ['說明', '说明'], annPy: ['拼音', '拼音'], annZy: ['注音', '注音'], annEs: ['西班牙文', '西班牙文'], annEn: ['英文', '英文'], transFail: ['翻譯暫時失敗，稍後取消再勾選一次試試', '翻译暂时失败，稍后取消再勾选一次试试'],
@@ -255,7 +256,7 @@ const T = {
   exLab: ['教材例句（《當代中文課程》）', '教材例句（《当代中文课程》）'],
   wordsLab: ['這張圖可以用的詞', '这张图可以用的词'],
   customNoEx: ['這是自訂語法點，沒有教材例句', '这是自订语法点，没有教材例句'],
-  online: ['單機模式', '单机模式'], openRoom: ['開啟連線', '开启连线'], endRoom: ['結束連線', '结束连线'],
+  openRoom: ['開啟連線', '开启连线'], endRoom: ['結束連線', '结束连线'],
   roomLabel: ['房號', '房号'], copyLink: ['複製學生連結', '复制学生连结'], copied: ['已複製', '已复制'],
   roomHelp: ['把這個連結傳給學生，點開就直接進房間。沒有連結的學生打開網頁後按「輸入房號」。', '把这个连结传给学生，点开就直接进房间。没有连结的学生开启网页后按「输入房号」。'],
   creating: ['建立房間中…', '建立房间中…'],
@@ -531,7 +532,7 @@ function applyUser(user) {
         sub = !!x && PLAN_OK.includes(x.plan) && exp > Date.now();
       } catch (e) { console.warn('plan', e); }
     }
-    me = { uid: user.uid, admin };
+    me = { uid: user.uid, admin, email: user.email || '' };
     full = sub;
     if (admin) await loadOwnerData();
     await imgsReady;
@@ -672,16 +673,22 @@ function timerPanel(withAnn) {
 }
 
 /* ---------- 老師 ---------- */
+/* 最上面的帳號列（跟練習單產生器一樣）：帳號（身分）＋登出；沒登入就是一顆登入 */
+function acctRow() {
+  if (LOCAL) return '';
+  if (!me) return '<div class="acct"><button class="btn small" data-a="ologin">' + t('fullLogin') + '</button></div>';
+  const role = owner ? t('roleAdmin') : full ? t('roleSub') : t('freeOn');
+  return '<div class="acct"><span class="who">' + esc(me.email || '') + '（' + role + '）</span>' +
+    (owner || full ? '' : '<a class="btn small" href="' + PORTAL_URL + '" target="_blank" rel="noopener">' + t('subscribe') + '</a>') +
+    (room ? '' : '<button class="btn small" data-a="ologout">' + t('logout') + '</button>') + '</div>';
+}
 function roomBar() {
   if (room) {
     const url = location.origin + location.pathname + '?room=' + room.code + (LOCAL ? '&local=1' : '');
     return '<span class="roomin"><span class="pill live">' + t('live') + '</span><span class="note">' + t('roomLabel') + '</span><span class="code" id="roomCode">' + room.code + '</span>' +
       '<button class="btn small" data-a="copylink" data-url="' + esc(url) + '" title="' + esc(t('roomHelp')) + '">' + t('copyLink') + '</button><button class="btn small danger" data-a="endroom">' + t('endRoom') + '</button></span>';
   }
-  const planPill = owner ? '<span class="pill live">' + t('fullOn') + '</span>' : full ? '<span class="pill live">' + t('subOn') + '</span>'
-    : '<span class="pill">' + t('freeOn') + '</span><a class="btn small" href="' + PORTAL_URL + '" target="_blank" rel="noopener">' + t('subscribe') + '</a>';
-  const acct = LOCAL ? '' : (me ? planPill + '<button class="btn small" data-a="ologout">' + t('logout') + '</button>' : '<button class="btn small" data-a="ologin">' + t('fullLogin') + '</button>');
-  return '<span class="roomin">' + acct + '<span class="pill" title="' + esc(t('netOffer')) + '">' + t('online') + '</span>' + (roomBusy ? '<span class="note">' + t('creating') + '</span>' : '') + '<button class="btn small primary" data-a="openroom"' + (roomBusy ? ' disabled' : '') + '>' + t('openRoom') + '</button></span>';
+  return '<span class="roomin">' + (roomBusy ? '<span class="note">' + t('creating') + '</span>' : '') + '<button class="btn small primary" data-a="openroom"' + (roomBusy ? ' disabled' : '') + '>' + t('openRoom') + '</button></span>';
 }
 function curG() { return cur.g ? { title: gText(cur.g), tag: gTag(cur.g), ann: cur.gAnn || null } : null; }
 
@@ -720,6 +727,7 @@ function renderTeacher() {
   const openBk = Array.from(document.querySelectorAll('details.bk')).map((d) => d.open);
   const q0 = ($('#plSearch') || {}).value || '';
   app.innerHTML =
+    acctRow() +
     '<div class="top ttop"><span class="brand">' + t('title') + '</span><span style="flex:1"></span>' + roomBar() + langBtn() + '<button class="chip" data-a="home">' + t('toJoin') + '</button></div>' +
     '<div class="tabs">' + tabs + '<button class="chip wbtab' + (wbOpen ? ' on' : '') + '" data-a="wb">' + t('wbBtn') + '</button></div>' + body;
   if (tab === 'story') { const ta = $('#storyIn'); if (ta) ta.value = storyDraft; }

@@ -81,7 +81,7 @@ try:
         teacher(pg)
         check('未登入：有登入鈕', pg.is_visible('[data-a="ologin"]'))
         pg.click('[data-a="openroom"]'); pg.wait_for_timeout(1500)
-        check('免費：顯示免費版和訂閱方案', '免費版' in top(pg) and '看訂閱方案' in top(pg))
+        check('免費：顯示免費版和訂閱方案', '（免費版）' in pg.inner_text('.acct') and '看訂閱方案' in pg.inner_text('.acct'))
         d = db(pg)
         check('免費：開不了房間', not any('sentence_rooms' in k for k in d))
         check('免費：留下會員資料、不上傳雲端', f'{C}/site_members/free1' in d and not any('sentence_teachers' in k for k in d))
@@ -93,7 +93,7 @@ try:
         # 2 訂閱老師（在中心登入過＝預設 app 已有登入）
         ctx, pg, errs = device(b, {'mock_auth_[DEFAULT]': SUB, 'mock_db': PLAN})
         teacher(pg)
-        check('訂閱：不用再登入', '訂閱版' in top(pg))
+        check('訂閱：不用再登入', '（訂閱版）' in pg.inner_text('.acct'))
         check('訂閱：設定存到自己的位置', f'{C}/sentence_teachers/sub1/data/settings' in db(pg))
         check('訂閱：看不到第 3 冊', pg.evaluate('!window.GRAMMAR_MORE'))
         pg.click('[data-a="tab"][data-v="set"]'); upload(pg, 22)
@@ -116,7 +116,7 @@ try:
         ctx, pg, errs = device(b, {'mock_auth_[DEFAULT]': ADMIN, 'mock_auth_sentencedraw': ADMIN, 'mock_db': old, 'sd_cloud': '1', 'sd_imgsynced': ['u_old1'], 'sd_settings_v1': {'ts': 10, 'rangeInit': True, 'rangeBooks': [1, 2, 3, 4, 5, 6]}})
         teacher(pg)
         d = db(pg); base = f'{C}/sentence_teachers/ben/data/'
-        check('Ben：完整版、第 3 冊載入', '完整版' in top(pg) and pg.evaluate('!!window.GRAMMAR_MORE'))
+        check('Ben：完整版、第 3 冊載入', '（管理員）' in pg.inner_text('.acct') and pg.evaluate('!!window.GRAMMAR_MORE'))
         check('Ben：舊設定搬過來', '舊學生' in d.get(base + 'settings', {}).get('data', ''))
         check('Ben：舊圖片搬過來', base + 'img_u_old1' in d)
         check('Ben：舊雲端資料原封不動', all(k in d for k in old))
