@@ -135,15 +135,15 @@ try:
         check('換帳號：不做雲端同步', not any('sentence_teachers' in k for k in db(pg)))
         ctx.close()
 
-        # 6 打開就是老師頁；「輸入房號」給沒有連結的學生
+        # 6 打開就是老師頁；學生點連結直接進房間
         ctx, pg, errs = device(b, {})
         pg.goto(URL + '?local=1'); teacher(pg)
-        check('首頁：打開就是老師頁', pg.query_selector('[data-a="student"]') is None and '輸入房號' in top(pg))
+        check('首頁：打開就是老師頁', pg.query_selector('[data-a="student"]') is None and '輸入房號' not in top(pg))
         pg.click('[data-a="openroom"]'); pg.wait_for_selector('#roomCode'); code = pg.inner_text('#roomCode')
         pg.click('[data-a="draw"]'); pg.wait_for_timeout(1800)
-        st = ctx.new_page(); st.goto(URL + '?local=1')
-        st.click('[data-a="home"]'); st.fill('#joinIn', code); st.click('[data-a="join"]'); st.wait_for_selector('.gtitle', timeout=5000)
-        check('輸入房號：進得了房間', st.inner_text('.gtitle') != '')
+        st = ctx.new_page(); st.goto(URL + '?local=1&room=' + code)
+        st.wait_for_selector('.gtitle', timeout=5000)
+        check('學生連結：進得了房間', st.inner_text('.gtitle') != '')
         st.click('[data-a="leave"]')
         check('離開：回到輸入房號畫面', st.is_visible('#joinIn'))
         st.click('[data-a="teacher"]'); st.wait_for_selector('[data-a="draw"]')

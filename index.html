@@ -233,7 +233,7 @@ const LS_KEY = 'sd_settings_v1';
 const T = {
   title: ['造句小劇場', '造句小剧场'],
   sub: ['抽一張圖片卡和一個語法點，用它們造句', '抽一张图片卡和一个语法点，用它们造句'],
-  toJoin: ['輸入房號', '输入房号'], joinSub: ['請輸入老師給的房號', '请输入老师给的房号'],
+  joinSub: ['請輸入老師給的房號', '请输入老师给的房号'],
   roomNo: ['輸入 4 位數房號', '输入 4 位数房号'], join: ['加入', '加入'],
   badRoom: ['找不到這個房間，請問老師房號', '找不到这个房间，请问老师房号'],
   expired: ['這個房間已經結束了', '这个房间已经结束了'],
@@ -273,7 +273,7 @@ const T = {
   customNoEx: ['這是自訂語法點，沒有教材例句', '这是自订语法点，没有教材例句'],
   openRoom: ['開啟連線', '开启连线'], endRoom: ['結束連線', '结束连线'],
   roomLabel: ['房號', '房号'], copyLink: ['複製學生連結', '复制学生连结'], copied: ['已複製', '已复制'],
-  roomHelp: ['把這個連結傳給學生，點開就直接進房間。沒有連結的學生打開網頁後按「輸入房號」。', '把这个连结传给学生，点开就直接进房间。没有连结的学生开启网页后按「输入房号」。'],
+  roomHelp: ['把這個連結傳給學生，點開就直接進房間。', '把这个连结传给学生，点开就直接进房间。'],
   creating: ['建立房間中…', '建立房间中…'],
   live: ['連線中', '连线中'],
   storyIn: ['老師輸入一個句子（學生要在故事裡用到它）', '老师输入一个句子（学生要在故事里用到它）'],
@@ -621,7 +621,7 @@ function render() {
   return r;
 }
 
-/* ---------- 輸入房號（沒拿到老師連結的學生用；打開網頁預設是老師頁，有房號的連結直接進房間） ---------- */
+/* ---------- 輸入房號（學生離開房間或連結失效時的畫面；打開網頁預設是老師頁，有房號的連結直接進房間） ---------- */
 function renderJoin() {
   const v = ($('#joinIn') || {}).value || '';
   app.innerHTML =
@@ -744,7 +744,7 @@ function renderTeacher() {
   const q0 = ($('#plSearch') || {}).value || '';
   app.innerHTML =
     acctRow() +
-    '<div class="top ttop"><span class="brand">' + t('title') + '</span><span style="flex:1"></span>' + roomBar() + langBtn() + '<button class="chip" data-a="home">' + t('toJoin') + '</button></div>' +
+    '<div class="top ttop"><span class="brand">' + t('title') + '</span><span style="flex:1"></span>' + roomBar() + langBtn() + '</div>' +
     '<div class="tabs">' + tabs + '<button class="chip wbtab' + (wbOpen ? ' on' : '') + '" data-a="wb">' + t('wbBtn') + '</button></div>' + body;
   if (tab === 'story') { const ta = $('#storyIn'); if (ta) ta.value = storyDraft; }
   document.querySelectorAll('details.bk').forEach((d, i) => { d.open = !!openBk[i]; });
@@ -1399,7 +1399,6 @@ document.addEventListener('click', async (e) => {
     case 'teacher': role = 'teacher'; tab = 'sentence'; render(); break;
     case 'join': { const c = ($('#joinIn').value || '').trim(); if (!/^\d{4}$/.test(c)) { $('#joinErr').textContent = t('badRoom'); break; } joinRoom(c); break; }
     case 'wb': wbOpen = !wbOpen; wbSave(); render(); if (wbOpen && wbEl) $('.wbe', wbEl).focus(); break;
-    case 'home': if (room) { if (!confirm(t('endRoom') + '？')) break; await endRoom(); } role = null; cur = { mode: 'sentence', img: null, g: null, story: null, tm: null, seq: 0 }; tmSet(null); render(); break;
     case 'leave': leaveStudent(); break;
     case 'tab': if (tab === 'story') storyText(); tab = v; render(); break;
     case 'draw': drawSentence(); break;
