@@ -69,7 +69,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   .ctl .tmpanel,.ctl .stu{padding:4px 5px}
   .ctl.more .stu,.ctl.more .tmpanel{flex:1 1 100%}
   .cards{gap:8px}
-  .cards .card.gram{order:-1;min-height:0}
+  .cards .card.gram,.cards .story{order:-1;min-height:0}
   .card.gram .body{padding:10px 12px 14px;gap:6px}
   .gtitle{font-size:clamp(22px,6.4vw,30px)}
   .card .lab{padding-top:6px}
@@ -207,6 +207,7 @@ label.btn{display:inline-flex;align-items:center;justify-content:center}
 /* 最上面帳號那一排縮小三分之一 */
 .ttop .btn,.ttop .chip{height:30px;min-width:64px;padding:0 10px;font-size:13px;border-radius:6px}
 }
+#gIn+.row{margin-top:8px}.gkind{margin-bottom:10px;gap:8px}.story .btn{margin-top:10px}
 .ttop .acct{margin:0;min-width:0}
 @media(max-width:720px){.ttop .acct{flex:1 1 0;min-width:min-content;justify-content:flex-end;gap:5px}.ttop .acct .who{flex:0 1 auto;width:0;flex-grow:1;text-align:right}}
 </style>
@@ -250,7 +251,7 @@ const T = {
   oldDevice: ['雲端還沒有你的資料。請先在平常上課的那台電腦登入一次。', '云端还没有你的资料。请先在平常上课的那台电脑登入一次。'],
   fullLogin: ['登入', '登入'], logout: ['登出', '登出'], offline: ['單機版', '单机版'],
   connFail: ['連線失敗，請檢查網路後再試', '连线失败，请检查网路后再试'],
-  tabS: ['造句抽選', '造句抽选'], tabStory: ['編故事', '编故事'], tabSet: ['設定', '设定'], tabErr: ['常錯語法', '常错语法'],
+  tabS: ['造句抽選', '造句抽选'], tabSet: ['設定', '设定'], tabErr: ['常錯語法', '常错语法'],
   annDe: ['說明', '说明'], annPy: ['拼音', '拼音'], annZy: ['注音', '注音'], annEs: ['西班牙文', '西班牙文'], annEn: ['英文', '英文'], transFail: ['翻譯暫時失敗，稍後取消再勾選一次試試', '翻译暂时失败，稍后取消再勾选一次试试'],
   errSearch: ['搜尋學生姓名…', '搜寻学生姓名…'], stuMgr: ['學生管理', '学生管理'],
   stuLab: ['學生', '学生'], stuPh: ['輸入學生姓名', '输入学生姓名'], stuAdd: ['加入', '加入'], stuNo: ['不指定', '不指定'], stuNone: ['（先加入學生姓名，才能記錄用錯的語法）', '（先加入学生姓名，才能记录用错的语法）'],
@@ -280,10 +281,9 @@ const T = {
   roomHelp: ['把這個連結傳給學生，點開就直接進房間。', '把这个连结传给学生，点开就直接进房间。'],
   creating: ['建立房間中…', '建立房间中…'],
   live: ['連線中', '连线中'],
-  storyIn: ['老師輸入一個句子（學生要在故事裡用到它）', '老师输入一个句子（学生要在故事里用到它）'],
+  kindG: ['造句（打語法點）', '造句（打语法点）'], kindS: ['編故事（打句子）', '编故事（打句子）'], lblStory: ['句子', '句子'],
   storyPh: ['例如：他終於找到鑰匙了。', '例如：他终于找到钥匙了。'],
-  storyGo: ['出題（抽圖片＋送出句子）', '出题（抽图片＋送出句子）'],
-  storyImg: ['只換圖片', '只换图片'], storyNeed: ['請先輸入句子', '请先输入句子'],
+  storyGo: ['出題', '出题'],
   timerLab: ['倒數計時', '倒数计时'], timerOff: ['不計時', '不计时'], min: ['分鐘', '分钟'],
   timerStart: ['開始倒數', '开始倒数'], tmStart: ['開始', '开始'], tmPause: ['暫停', '暂停'], tmResume: ['繼續', '继续'], tmRestart: ['重來', '重来'], tmAuto: ['抽選後自動開始', '抽选后自动开始'], tmDown: ['倒數', '倒数'], tmUp: ['碼表計時', '码表计时'], secU: ['秒', '秒'], timerStop: ['停止', '停止'], timeUp: ['時間到！', '时间到！'],
   storyAid: ['故事提示：誰？在哪裡？發生什麼事？後來怎麼了？', '故事提示：谁？在哪里？发生什么事？后来怎么了？'],
@@ -400,7 +400,6 @@ let tab = 'sentence';
 let room = null;                // 老師：{code}
 let roomBusy = false;
 let cur = { mode: 'sentence', img: null, g: null, story: null, tm: null, seq: 0 };
-let storyDraft = '';
 let rolling = false;
 let usedG = new Set();
 let lastImg = null;
@@ -644,13 +643,40 @@ function imgCard(imgId, sd) {
   if (!im) return '<div class="card img"><div class="lab">' + t('lblImg') + '</div><div class="empty">—</div></div>';
   return '<div class="card img"><div class="lab">' + t('lblImg') + '</div><img src="' + esc(im.src) + '" alt="' + esc(SC() ? im.name.sc : im.name.tc) + '"><div class="cap">' + esc(SC() ? im.name.sc : im.name.tc) + '</div></div>';
 }
-let gDraft = '', gSave = false;
+let gDraft = '', gSave = false, gKind = 'g';   // gKind：'g' 打語法點造句、's' 打句子編故事
 function gramInput() {
-  return '<div class="card gram"><div class="lab">' + t('lblGram') + '</div><div class="body">' +
-    '<input type="text" id="gIn" maxlength="40" autocomplete="off" placeholder="' + esc(t('gInPh')) + '" value="' + esc(gDraft) + '">' +
-    '<div class="row gin"><button class="btn primary" data-a="ggo">' + t('gGo') + '</button><label class="note"><input type="checkbox" data-a="gsave"' + (gSave ? ' checked' : '') + '> ' + t('gKeep') + '</label></div></div></div>';
+  const st = gKind === 's';
+  const chip = (k, l) => '<button class="chip' + (gKind === k ? ' on' : '') + '" data-a="gkind" data-v="' + k + '">' + t(l) + '</button>';
+  return '<div class="card gram"><div class="lab">' + t(st ? 'lblStory' : 'lblGram') + '</div><div class="body">' +
+    '<div class="row gin gkind">' + chip('g', 'kindG') + chip('s', 'kindS') + '</div>' +
+    '<input type="text" id="gIn" maxlength="' + (st ? 100 : 40) + '" autocomplete="off" placeholder="' + esc(t(st ? 'storyPh' : 'gInPh')) + '" value="' + esc(gDraft) + '">' +
+    '<div class="row gin"><button class="btn primary" data-a="ggo">' + t(st ? 'storyGo' : 'gGo') + '</button>' +
+    (st ? '' : '<label class="note"><input type="checkbox" data-a="gsave"' + (gSave ? ' checked' : '') + '> ' + t('gKeep') + '</label>') + '</div></div></div>';
+}
+function storyCard() {
+  return '<div class="story"><div class="lab">' + t('storyLab') + '</div><div class="s">' + esc(SC() ? cur.story.sc : cur.story.tc) + '</div>' + annHtml(cur.story) +
+    '<div class="ask">' + t('askStory') + '</div><button class="btn small" data-a="gedit">' + t('gEdit') + '</button></div>';
+}
+function typedStory() {
+  const v = gDraft.trim();
+  if (!v || rolling || cur.mode !== 'sentence' || !cur.img) return;
+  cur.mode = 'story'; cur.story = both(v); cur.g = null; cur.gAnn = null; gDraft = '';
+  cur.tm = null; tmSet(null); cur.seq++;
+  if (S.autoTimer) tmCmd('start', true);
+  render(); push();
+  const a = S.ann || {}; if (a.py || a.zy || a.es || a.en) annotateStory();
+}
+/* 編故事時按「換圖片」：句子留著，只換一張圖 */
+function storyImg() {
+  const I = enabledImgs();
+  if (!I.length) { toast(t('poolEmpty')); return; }
+  const im = pick(I.length > 1 ? I.filter((i) => i.id !== cur.img) : I);
+  cur.img = lastImg = im.id; cur.tm = null; tmSet(null); cur.seq++;
+  if (S.autoTimer) tmCmd('start', true);
+  render(); push();
 }
 function typedGram() {
+  if (gKind === 's') { typedStory(); return; }
   const v = gDraft.replace(/\|/g, '').trim();
   if (!v || rolling || cur.mode !== 'sentence' || !cur.img) return;
   const T2 = both(v);
@@ -680,7 +706,7 @@ function timerBox() {
 }
 const TM_OPTS = [['d30', 30], ['d60', 60], ['d120', 120], ['d180', 180], ['d300', 300]];
 function tmOptLabel(o) { return o[1] >= 60 ? t('tmDown') + ' ' + o[1] / 60 + ' ' + t('min') : t('tmDown') + ' ' + o[1] + ' ' + t('secU'); }
-function timerPanel(withAnn) {
+function timerPanel(withAnn, withDe) {
   const sel = S.timerSel || 'd120';
   const opts = [['off', t('timerOff')], ['u', t('tmUp')]].concat(TM_OPTS.map((o) => [o[0], tmOptLabel(o)]))
     .map((o) => '<option value="' + o[0] + '"' + (sel === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('');
@@ -689,7 +715,7 @@ function timerPanel(withAnn) {
     ? '<button class="btn" data-a="tmstart">' + t('tmStart') + '</button>'
     : (done ? '' : '<button class="btn" data-a="tmpause">' + (running ? t('tmPause') : t('tmResume') ) + '</button>') + '<button class="btn" data-a="tmrestart">' + t('tmRestart') + '</button><button class="btn" data-a="timerstop">' + t('timerStop') + '</button>';
   return '<div class="sec tmpanel"><div class="row"><span class="note">' + t('timerLab') + '</span><select id="timerSel" data-a="timersel">' + opts + '</select>' + btns +
-    '<label class="note"><input type="checkbox" data-a="tmauto"' + (S.autoTimer ? ' checked' : '') + '>' + t('tmAuto') + '</label></div>' + timerBox() + (withAnn ? annChecks(true) : '') + '</div>';
+    '<label class="note"><input type="checkbox" data-a="tmauto"' + (S.autoTimer ? ' checked' : '') + '>' + t('tmAuto') + '</label></div>' + timerBox() + (withAnn ? annChecks(withDe) : '') + '</div>';
 }
 
 /* ---------- 老師 ---------- */
@@ -737,11 +763,10 @@ function hintsHtml() {
 
 function renderTeacher() {
   if (!teacherDataReady) { app.innerHTML = '<div class="empty">…</div>'; ensureTeacherData().then(render).catch(() => { app.innerHTML = '<div class="empty">' + t('connFail') + '</div>'; }); return; }
-  const tabs = [['sentence', 'tabS'], ['story', 'tabStory'], ['err', 'tabErr'], ['set', 'tabSet']]
+  const tabs = [['sentence', 'tabS'], ['err', 'tabErr'], ['set', 'tabSet']]
     .map(([k, l]) => '<button class="chip' + (tab === k ? ' on' : '') + '" data-a="tab" data-v="' + k + '">' + t(l) + '</button>').join('');
   let body = '';
   if (tab === 'sentence') body = teacherSentence();
-  else if (tab === 'story') body = teacherStory();
   else if (tab === 'err') body = teacherErrs();
   else body = teacherSettings();
   const openBk = Array.from(document.querySelectorAll('details.bk')).map((d) => d.open);
@@ -749,7 +774,6 @@ function renderTeacher() {
   app.innerHTML =
     '<div class="top ttop"><span class="brand">' + t('title') + '</span><span style="flex:1"></span>' + acctRow() + roomBar() + langBtn() + '</div>' +
     '<div class="tabs">' + tabs + '<button class="chip wbtab' + (wbOpen ? ' on' : '') + '" data-a="wb">' + t('wbBtn') + '</button></div>' + body;
-  if (tab === 'story') { const ta = $('#storyIn'); if (ta) ta.value = storyDraft; }
   document.querySelectorAll('details.bk').forEach((d, i) => { d.open = !!openBk[i]; });
   if ($('#plSearch')) $('#plSearch').value = q0;
   if (tab === 'sentence') applyPlistFilter();
@@ -759,17 +783,17 @@ function renderTeacher() {
 
 function teacherSentence() {
   const g = cur.mode === 'sentence' ? curG() : null;
-  const img = cur.mode === 'sentence' ? cur.img : null;
+  const img = cur.img, story = cur.mode === 'story' && cur.story;
   return '<div class="ctl' + (ctlMore ? ' more' : '') + '"><div class="drawrow"><button class="draw" data-a="draw"' + (rolling ? ' disabled' : '') + '>' + (rolling ? t('drawing') : t('draw')) + '</button>' +
     '<button class="btn" data-a="drawimg"' + (rolling ? ' disabled' : '') + '>' + t('drawImg') + '</button>' +
-    '<button class="btn" data-a="keepg"' + (rolling || !(cur.mode === 'sentence' && cur.g) ? ' disabled' : '') + '>' + t('keepG') + '</button>' +
-    '<button class="btn" data-a="newg"' + (rolling || !(cur.mode === 'sentence' && cur.img) ? ' disabled' : '') + '>' + t('newG') + '</button>' +
+    '<button class="btn" data-a="keepg"' + (rolling || !(story || (cur.mode === 'sentence' && cur.g)) ? ' disabled' : '') + '>' + t('keepG') + '</button>' +
+    '<button class="btn" data-a="newg"' + (rolling || !cur.img ? ' disabled' : '') + '>' + t('newG') + '</button>' +
     '<button class="btn moreb' + (ctlMore ? ' primary' : '') + '" data-a="ctlmore">⋯</button>' +
     '</div>' + stuRow() +
-    timerPanel(true) + '</div>' +
-    '<div class="cards' + (rolling ? ' rolling' : '') + '" id="cards">' + (img ? imgCard(img) : '<div class="card img"><div class="lab">' + t('lblImg') + '</div><div class="empty">' + t('waitT') + '</div></div>') + (img && !g && !rolling ? gramInput() : gramCard(g, img ? 'noG' : 'waitT', !rolling && cur.g && cur.g.typed && !!g)) + '</div>' +
+    timerPanel(true, !story) + '</div>' +
+    '<div class="cards' + (rolling ? ' rolling' : '') + '" id="cards">' + (img ? imgCard(img) : '<div class="card img"><div class="lab">' + t('lblImg') + '</div><div class="empty">' + t('waitT') + '</div></div>') + (story && !rolling ? storyCard() : img && !g && !rolling ? gramInput() : gramCard(g, img ? 'noG' : 'waitT', !rolling && cur.g && cur.g.typed && !!g)) + '</div>' +
     (cur.mode === 'sentence' && cur.img ? '<p class="note" style="text-align:center;margin:10px 0 0">' + t(cur.g ? 'askSentence' : 'askImg') + '</p>' : '') +
-    (cur.mode === 'sentence' ? hintsHtml() : '') + grammarList();
+    hintsHtml() + grammarList();
 }
 function stuRow() {
   const pickBox = S.stus.length ? '<select id="stuSel" data-a="stusel"' + (S.stu ? ' class="keep"' : '') + '><option value="">' + t('stuNo') + '</option>' +
@@ -889,16 +913,6 @@ async function annotateGram() {
   cur.gAnn = A; render(); push();
 }
 let gAnnSeq = 0;
-function teacherStory() {
-  const isStory = cur.mode === 'story';
-  const show = isStory && cur.story;
-  return '<div class="sec"><h2>' + t('storyIn') + '</h2><textarea id="storyIn" placeholder="' + esc(t('storyPh')) + '"></textarea>' +
-    '<div class="row" style="margin-top:8px"><button class="btn primary" data-a="storygo">' + t('storyGo') + '</button><button class="btn" data-a="storyimg">' + t('storyImg') + '</button>' + annChecks() +
-    '</div></div>' + (isStory ? '<div class="ctl more">' + timerPanel() + '</div>' : '') +
-    (isStory && cur.img ? '<div class="cards">' + imgCard(cur.img) + '<div class="story">' + (show ? '' : '<div class="lab">' + t('storyLab') + '</div>') + '<div class="s">' + esc(show ? (SC() ? cur.story.sc : cur.story.tc) : '—') + '</div>' + (show ? annHtml(cur.story) : '<div class="ask">' + t('askStory') + '</div>') + '</div></div>' : '') +
-    (isStory ? hintsHtml() : '');
-}
-
 /* ---- 自己上傳圖片 ---- */
 const UMAX = 40;
 const umax = () => (owner || LOCAL ? UMAX : SUB_UMAX);
@@ -1075,8 +1089,9 @@ function chooseNext(imgOnly, forceId, keepG, keepImg) {
 
 function drawSentence(imgOnly, forceId, keepG, keepImg) {
   if (rolling) return;
+  if (keepG && cur.mode === 'story') { storyImg(); return; }
   if (keepG && !(cur.mode === 'sentence' && cur.g)) return;
-  if (keepImg && !(cur.mode === 'sentence' && cur.img)) return;
+  if (keepImg && !cur.img) return;
   const nxt = chooseNext(imgOnly, forceId, keepG, keepImg);
   if (!nxt) { toast(t('poolEmpty')); return; }
   gDraft = '';
@@ -1107,20 +1122,6 @@ function drawSentence(imgOnly, forceId, keepG, keepImg) {
   }, 75);
 }
 
-function storyText() { const v = (($('#storyIn') || {}).value || storyDraft || '').trim(); storyDraft = v; return v; }
-function storyGo(onlyImg) {
-  const v = storyText();
-  if (!onlyImg && !v) { toast(t('storyNeed')); return; }
-  const I = enabledImgs();
-  if (!I.length) { toast(t('poolEmpty')); return; }
-  const im = (onlyImg && cur.img && I.length === 1) ? I[0] : pick(I.length > 1 ? I.filter((i) => i.id !== cur.img) : I);
-  cur.mode = 'story'; cur.img = im.id; cur.g = null;
-  if (v) cur.story = both(v); else if (!cur.story) { toast(t('storyNeed')); return; }
-  cur.tm = null; tmSet(null); cur.seq++;
-  if (S.autoTimer) tmCmd('start', true);
-  render(); push();
-  if (cur.story) { const a = S.ann || {}; if (a.py || a.zy || a.es || a.en) { if (v) ['py', 'zy', 'es', 'en'].forEach((k) => { delete cur.story[k]; }); annotateStory(); } }
-}
 // 計時指令：start（開始）、pause（暫停／繼續）、restart（重來）、stop（停止）。quiet=true 時不重畫、不上傳（呼叫的人自己會做）
 function tmCmd(what, quiet) {
   const sel = S.timerSel || 'd120';
@@ -1398,22 +1399,25 @@ document.addEventListener('click', async (e) => {
   const a = el.dataset.a, v = el.dataset.v;
   if (el.tagName === 'SUMMARY' || el.closest('summary')) { if (a === 'bookall' || a === 'booknone') e.preventDefault(); }
   switch (a) {
-    case 'lang': S.lang = S.lang === 'sc' ? 'tc' : 'sc'; saveS(); if (tab === 'story') storyText(); render(); break;
+    case 'lang': S.lang = S.lang === 'sc' ? 'tc' : 'sc'; saveS(); render(); break;
     case 'teacher': role = 'teacher'; tab = 'sentence'; render(); break;
     case 'join': { const c = ($('#joinIn').value || '').trim(); if (!/^\d{4}$/.test(c)) { $('#joinErr').textContent = t('badRoom'); break; } joinRoom(c); break; }
     case 'wb': wbOpen = !wbOpen; wbSave(); render(); if (wbOpen && wbEl) $('.wbe', wbEl).focus(); break;
     case 'leave': leaveStudent(); break;
-    case 'tab': if (tab === 'story') storyText(); tab = v; render(); break;
+    case 'tab': tab = v; render(); break;
     case 'draw': drawSentence(); break;
     case 'drawimg': drawSentence(true); break;
     case 'keepg': drawSentence(false, null, true); break;
     case 'newg': drawSentence(false, null, false, true); break;
     case 'ggo': typedGram(); break;
-    case 'gedit': if (cur.g && cur.g.typed) { gDraft = gText(cur.g); cur.g = null; cur.gAnn = null; cur.seq++; render(); push(); $('#gIn').focus(); } break;
+    case 'gedit':
+      if (cur.mode === 'story' && cur.story) { gKind = 's'; gDraft = SC() ? cur.story.sc : cur.story.tc; cur.mode = 'sentence'; cur.story = null; annSeq++; }
+      else if (cur.g && cur.g.typed) { gKind = 'g'; gDraft = gText(cur.g); cur.g = null; cur.gAnn = null; }
+      else break;
+      cur.seq++; render(); push(); $('#gIn').focus(); break;
     case 'ctlmore': ctlMore = !ctlMore; render(); break;
     case 'togglehints': S.showHints = !S.showHints; saveS(); render(); break;
-    case 'storygo': storyGo(false); break;
-    case 'storyimg': storyGo(true); break;
+    case 'gkind': gKind = v; render(); $('#gIn').focus(); break;
     case 'tmstart': tmCmd('start'); break;
     case 'tmpause': tmCmd('pause'); break;
     case 'tmrestart': tmCmd('restart'); break;
@@ -1483,7 +1487,6 @@ function updateRange() {
 document.addEventListener('input', (e) => {
   if (e.target.id === 'plSearch') applyPlistFilter();
   if (e.target.id === 'errSearch') { errQ = e.target.value; applyErrFilter(); }
-  if (e.target.id === 'storyIn') storyDraft = e.target.value;
   if (e.target.id === 'gIn') gDraft = e.target.value;
 });
 document.addEventListener('keydown', (e) => {
