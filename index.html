@@ -660,20 +660,11 @@ function storyCard() {
 function typedStory() {
   const v = gDraft.trim();
   if (!v || rolling || cur.mode !== 'sentence' || !cur.img) return;
-  cur.mode = 'story'; cur.story = both(v); cur.g = null; cur.gAnn = null; gDraft = '';
+  cur.mode = 'story'; cur.story = both(v); cur.g = null; cur.gAnn = null;
   cur.tm = null; tmSet(null); cur.seq++;
   if (S.autoTimer) tmCmd('start', true);
   render(); push();
   const a = S.ann || {}; if (a.py || a.zy || a.es || a.en) annotateStory();
-}
-/* 編故事時按「換圖片」：句子留著，只換一張圖 */
-function storyImg() {
-  const I = enabledImgs();
-  if (!I.length) { toast(t('poolEmpty')); return; }
-  const im = pick(I.length > 1 ? I.filter((i) => i.id !== cur.img) : I);
-  cur.img = lastImg = im.id; cur.tm = null; tmSet(null); cur.seq++;
-  if (S.autoTimer) tmCmd('start', true);
-  render(); push();
 }
 function typedGram() {
   if (gKind === 's') { typedStory(); return; }
@@ -683,7 +674,7 @@ function typedGram() {
   let c = S.customs.find((x) => x.tc === T2.tc);
   if (!c && gSave) { c = { id: 'c' + Date.now(), tc: T2.tc, sc: T2.sc, ex: '', exs: '', on: true }; S.customs.push(c); saveS(); }
   cur.g = { id: c ? c.id : 'x:' + T2.tc, tc: T2.tc, sc: T2.sc, tagB: 0, tagL: 0, ex: c && c.ex ? [{ c: c.ex, s: c.exs || c.ex }] : [], custom: true, typed: !c };
-  cur.gAnn = null; cur.seq++; gDraft = '';
+  cur.gAnn = null; cur.seq++;
   render(); push(); annotateGram();
 }
 function gramCard(g, waitKey, edit) {
@@ -786,8 +777,8 @@ function teacherSentence() {
   const img = cur.img, story = cur.mode === 'story' && cur.story;
   return '<div class="ctl' + (ctlMore ? ' more' : '') + '"><div class="drawrow"><button class="draw" data-a="draw"' + (rolling ? ' disabled' : '') + '>' + (rolling ? t('drawing') : t('draw')) + '</button>' +
     '<button class="btn" data-a="drawimg"' + (rolling ? ' disabled' : '') + '>' + t('drawImg') + '</button>' +
-    '<button class="btn" data-a="keepg"' + (rolling || !(story || (cur.mode === 'sentence' && cur.g)) ? ' disabled' : '') + '>' + t('keepG') + '</button>' +
-    '<button class="btn" data-a="newg"' + (rolling || !cur.img ? ' disabled' : '') + '>' + t('newG') + '</button>' +
+    '<button class="btn" data-a="keepg"' + (rolling || !(cur.d && cur.g) ? ' disabled' : '') + '>' + t('keepG') + '</button>' +
+    '<button class="btn" data-a="newg"' + (rolling || !(cur.d && cur.img) ? ' disabled' : '') + '>' + t('newG') + '</button>' +
     '<button class="btn moreb' + (ctlMore ? ' primary' : '') + '" data-a="ctlmore">⋯</button>' +
     '</div>' + stuRow() +
     timerPanel(true, !story) + '</div>' +
@@ -1089,13 +1080,11 @@ function chooseNext(imgOnly, forceId, keepG, keepImg) {
 
 function drawSentence(imgOnly, forceId, keepG, keepImg) {
   if (rolling) return;
-  if (keepG && cur.mode === 'story') { storyImg(); return; }
-  if (keepG && !(cur.mode === 'sentence' && cur.g)) return;
-  if (keepImg && !cur.img) return;
+  if (keepG && !(cur.d && cur.g)) return;
+  if (keepImg && !(cur.d && cur.img)) return;
   const nxt = chooseNext(imgOnly, forceId, keepG, keepImg);
   if (!nxt) { toast(t('poolEmpty')); return; }
-  gDraft = '';
-  rolling = true; tab = 'sentence'; cur.mode = 'sentence'; cur.story = null; cur.tm = null; tmSet(null);
+  rolling = true; tab = 'sentence'; cur.mode = 'sentence'; cur.d = !imgOnly; cur.story = null; cur.tm = null; tmSet(null);
   render();
   const P = pool(), I = enabledImgs();
   let n = 0;
