@@ -32,7 +32,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .chip.on{background:var(--ink);color:var(--panel)}
 .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-.tabs .chip{padding:8px 16px;font-size:15px}.tabs .wbtab{margin-left:18px}
+.tabs .chip{padding:8px 16px;font-size:15px}.tabs .wbtab{margin-left:0}.navrow{align-items:stretch}.stu .nav{display:inline-flex;gap:6px}.navm{display:none}
 .pill{display:inline-block;border:1.5px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;background:var(--panel)}
 .pill.live{background:var(--ok);color:#fff;border-color:var(--ok)}
 /* 首頁 */
@@ -51,8 +51,9 @@ button{font:inherit;color:inherit;cursor:pointer}
   .ttop .chip,.ttop .btn.small{padding:5px 8px;font-size:13px}
   .ttop .roomin{gap:5px}
   .tabs{flex-wrap:nowrap;gap:5px;margin-bottom:8px}
+  .ctl .stu .nav{display:none!important}.ctl .navm{display:flex;flex:1 1 100%;margin:0}.navrow .vsep{display:none}
   .tabs .chip{flex:1;padding:8px 2px;font-size:14px;white-space:nowrap}
-  .tabs .wbtab{flex:0 0 auto;margin-left:8px;padding:8px 9px}
+  .tabs .wbtab{flex:1;padding:8px 2px}
   .wrap{padding-top:10px}
   .ctl{gap:6px;margin-bottom:8px}
   .ctl .draw{font-size:16px;letter-spacing:.1em;padding:7px 12px}
@@ -66,6 +67,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   .ctl:not(.more) .tmpanel .annchk{display:none}
   .ctl:not(.more) .stu .row>*{display:none}
   .ctl:not(.more) .stu .row>.keep{display:inline-block}
+  .ctl:not(.more) .stu .row>.nav{display:none!important}
   .ctl .tmpanel,.ctl .stu{padding:4px 5px}
   .ctl.more .stu,.ctl.more .tmpanel{flex:1 1 100%}
   .cards{gap:8px}
@@ -257,7 +259,7 @@ const T = {
   oldDevice: ['雲端還沒有你的資料。請先在平常上課的那台電腦登入一次。', '云端还没有你的资料。请先在平常上课的那台电脑登入一次。'],
   fullLogin: ['登入', '登入'], logout: ['登出', '登出'], offline: ['單機版', '单机版'],
   connFail: ['連線失敗，請檢查網路後再試', '连线失败，请检查网路后再试'],
-  tabS: ['造句抽選', '造句抽选'], tabSet: ['設定', '设定'], tabErr: ['常錯語法', '常错语法'],
+  tabBack: ['← 回抽選', '← 回抽选'], tabSet: ['設定', '设定'], tabErr: ['常錯語法', '常错语法'],
   annDe: ['說明', '说明'], annPy: ['拼音', '拼音'], annZy: ['注音', '注音'], annEs: ['西班牙文', '西班牙文'], annEn: ['英文', '英文'], transFail: ['翻譯暫時失敗，稍後取消再勾選一次試試', '翻译暂时失败，稍后取消再勾选一次试试'],
   errSearch: ['搜尋學生姓名…', '搜寻学生姓名…'], stuMgr: ['學生管理', '学生管理'],
   stuLab: ['學生', '学生'], stuPh: ['輸入學生姓名', '输入学生姓名'], stuAdd: ['加入', '加入'], stuNo: ['不指定', '不指定'], stuNone: ['（先加入學生姓名，才能記錄用錯的語法）', '（先加入学生姓名，才能记录用错的语法）'],
@@ -287,7 +289,7 @@ const T = {
   roomHelp: ['把這個連結傳給學生，點開就直接進房間。', '把这个连结传给学生，点开就直接进房间。'],
   creating: ['建立房間中…', '建立房间中…'],
   live: ['連線中', '连线中'],
-  kindG: ['造句（打語法點）', '造句（打语法点）'], kindS: ['編故事（打句子）', '编故事（打句子）'], lblStory: ['句子', '句子'],
+  kindG: ['自訂語法點', '自订语法点'], kindS: ['給句子說故事', '给句子说故事'], lblStory: ['句子', '句子'],
   storyPh: ['例如：他終於找到鑰匙了。', '例如：他终于找到钥匙了。'],
   storyGo: ['出題', '出题'],
   timerLab: ['倒數計時', '倒数计时'], timerOff: ['不計時', '不计时'], min: ['分鐘', '分钟'],
@@ -717,7 +719,7 @@ function timerPanel(withAnn, withDe) {
   const active = !!clock.k, v = tmNow(), done = clock.k === 'd' && v === 0, running = !!clock.t0;
   const btns = !active
     ? '<button class="btn" data-a="tmstart">' + t('tmStart') + '</button>'
-    : (done ? '' : '<button class="btn" data-a="tmpause">' + (running ? t('tmPause') : t('tmResume') ) + '</button>') + '<button class="btn" data-a="tmrestart">' + t('tmRestart') + '</button><button class="btn" data-a="timerstop">' + t('timerStop') + '</button>';
+    : (done ? '' : '<button class="btn" data-a="tmpause">' + (running ? t('tmPause') : t('tmResume') ) + '</button>') + '<button class="btn" data-a="tmrestart">' + t('tmRestart') + '</button>';
   return '<div class="sec tmpanel"><div class="row"><span class="note">' + t('timerLab') + '</span><select id="timerSel" data-a="timersel">' + opts + '</select>' + btns +
     '<label class="note"><input type="checkbox" data-a="tmauto"' + (S.autoTimer ? ' checked' : '') + '>' + t('tmAuto') + '</label></div>' + timerBox() + (withAnn ? annChecks(withDe) : '') + '</div>';
 }
@@ -767,10 +769,13 @@ function hintsHtml() {
   return '<div class="tonly"><h3>🔒 ' + t('tonlyTitle') + '<button class="btn small" data-a="togglehints">' + t('hide') + '</button></h3>' + inner + '</div>';
 }
 
+/* 常錯語法／白板／設定三顆；放在抽選那一排的右邊（手機另外一排） */
+function navBtns() {
+  const c = (k, l) => '<button class="chip' + (tab === k ? ' on' : '') + '" data-a="tab" data-v="' + k + '">' + t(l) + '</button>';
+  return c('err', 'tabErr') + '<button class="chip wbtab' + (wbOpen ? ' on' : '') + '" data-a="wb">' + t('wbBtn') + '</button>' + c('set', 'tabSet');
+}
 function renderTeacher() {
   if (!teacherDataReady) { app.innerHTML = '<div class="empty">…</div>'; ensureTeacherData().then(render).catch(() => { app.innerHTML = '<div class="empty">' + t('connFail') + '</div>'; }); return; }
-  const tabs = [['sentence', 'tabS'], ['err', 'tabErr'], ['set', 'tabSet']]
-    .map(([k, l]) => '<button class="chip' + (tab === k ? ' on' : '') + '" data-a="tab" data-v="' + k + '">' + t(l) + '</button>').join('');
   let body = '';
   if (tab === 'sentence') body = teacherSentence();
   else if (tab === 'err') body = teacherErrs();
@@ -779,7 +784,7 @@ function renderTeacher() {
   const q0 = ($('#plSearch') || {}).value || '';
   app.innerHTML =
     '<div class="top ttop"><span class="brand">' + t('title') + '</span><span style="flex:1"></span>' + acctRow() + roomBar() + langBtn() + '</div>' +
-    '<div class="tabs">' + tabs + '<button class="chip wbtab' + (wbOpen ? ' on' : '') + '" data-a="wb">' + t('wbBtn') + '</button></div>' + body;
+    (tab === 'sentence' ? '' : '<div class="tabs navrow"><button class="chip" data-a="tab" data-v="sentence">' + t('tabBack') + '</button><span class="vsep"></span>' + navBtns() + '</div>') + body;
   document.querySelectorAll('details.bk').forEach((d, i) => { d.open = !!openBk[i]; });
   if ($('#plSearch')) $('#plSearch').value = q0;
   if (tab === 'sentence') applyPlistFilter();
@@ -793,7 +798,7 @@ function teacherSentence() {
   return '<div class="ctl' + (ctlMore ? ' more' : '') + '"><div class="drawrow"><button class="draw" data-a="draw"' + (rolling ? ' disabled' : '') + '>' + (rolling ? t('drawing') : t('draw')) + '</button>' +
     '<button class="btn moreb' + (ctlMore ? ' primary' : '') + '" data-a="ctlmore">⋯</button>' +
     '</div>' + stuRow() +
-    timerPanel(true, !story) + '</div>' +
+    timerPanel(true, !story) + '<div class="tabs navm">' + navBtns() + '</div></div>' +
     '<div class="cards' + (rolling ? ' rolling' : '') + '" id="cards">' + imgCard(img, null, imgTools()) + (gOpen ? gramInput() : story ? storyCard() : gramCard(g, img ? 'noG' : 'waitT', gramTools())) + '</div>' +
     (cur.mode === 'sentence' && (cur.img || cur.g) ? '<p class="note" style="text-align:center;margin:10px 0 0">' + t(cur.g ? 'askSentence' : 'askImg') + '</p>' : '') +
     hintsHtml() + grammarList();
@@ -802,7 +807,7 @@ function stuRow() {
   const pickBox = S.stus.length ? '<select id="stuSel" data-a="stusel"' + (S.stu ? ' class="keep"' : '') + '><option value="">' + t('stuNo') + '</option>' +
     S.stus.map((x) => '<option value="' + x.id + '"' + (S.stu === x.id ? ' selected' : '') + '>' + esc(x.n) + '</option>').join('') + '</select>' : '';
   return '<div class="sec stu"><div class="row"><span class="note">' + t('stuLab') + '</span>' + pickBox +
-    '<input type="text" id="stuIn" placeholder="' + esc(t('stuPh')) + '" title="' + esc(t('stuNone')) + '"><button class="btn small" data-a="stuadd">' + t('stuAdd') + '</button>' + errMini() + '</div></div>';
+    '<input type="text" id="stuIn" placeholder="' + esc(t('stuPh')) + '" title="' + esc(t('stuNone')) + '"><button class="btn small" data-a="stuadd">' + t('stuAdd') + '</button>' + errMini() + '<span class="vsep"></span><span class="nav">' + navBtns() + '</span></div></div>';
 }
 function stuName(id) { const x = S.stus.find((y) => y.id === id); return x ? x.n : ''; }
 let marked = null;
@@ -810,7 +815,7 @@ let ctlMore = false;
 function errMini() {
   const can = cur.mode === 'sentence' && cur.g && !rolling;
   const on = can && S.stu && marked === cur.seq + ':' + S.stu;
-  return '<span class="vsep"></span><button class="btn small keep' + (on ? ' primary' : '') + '" data-a="errmark"' + (can ? '' : ' disabled') + ' title="' + esc(t('errMark')) + '">' + (on ? t('errShortOn') : t('errShort')) + '</button>';
+  return '<button class="btn small keep' + (on ? ' primary' : '') + '" data-a="errmark"' + (can ? '' : ' disabled') + ' title="' + esc(t('errMark')) + '">' + (on ? t('errShortOn') : t('errShort')) + '</button>';
 }
 function errBtn() {
   const on = marked === cur.seq + ':' + S.stu && S.stu;
@@ -1472,7 +1477,7 @@ document.addEventListener('change', (e) => {
   else if (a === 'uname') { const r = UIMGS.find((i) => i.id === el.closest('.uimg').dataset.id); if (r) { r.name = both(el.value.trim().slice(0, 20) || t('uDefName')); idbDo('readwrite', (st) => st.put(r)); cloudImgPut(r); } }
   else if (a === 'uwords') { const r = UIMGS.find((i) => i.id === el.closest('.uimg').dataset.id); if (r) { r.words = el.value.split(/[、,，\s]+/).map((w) => w.trim()).filter(Boolean).slice(0, 12).map(both); idbDo('readwrite', (st) => st.put(r)); cloudImgPut(r); } }
   else if (a === 'norepeat') { S.noRepeat = el.checked; saveS(); }
-  else if (a === 'timersel') { S.timerSel = el.value; saveS(); }
+  else if (a === 'timersel') { S.timerSel = el.value; saveS(); if (el.value === 'off' && clock.k) tmCmd('stop'); }
   else if (a === 'gsave') { gSave = el.checked; }
   else if (a === 'stusel') { S.stu = el.value || null; saveS(); render(); }
   else if (a === 'tmauto') { S.autoTimer = el.checked; saveS(); }
