@@ -201,6 +201,13 @@ details.bk>summary{padding:8px 10px;cursor:pointer;font-weight:600;display:flex;
 .wb[data-ann=py] .wbe,.wb[data-ann=zy] .wbe{line-height:2.4}
 .wbe rt{user-select:none;pointer-events:none}
 .story .ask{margin-top:10px;color:var(--mute);font-size:15px}
+.gate{position:fixed;inset:0;z-index:20;background:rgba(31,29,26,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.gatebox{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:20px 18px 14px;width:100%;max-width:340px;text-align:center}
+.gatebox h3{margin:0 0 8px;font-size:19px;letter-spacing:.06em}
+.gatebox p{margin:0 0 16px;font-size:14px;line-height:1.6;color:var(--mute)}
+.gatebox .btn{display:flex!important;align-items:center;justify-content:center;width:100%;box-sizing:border-box;margin-top:8px;min-height:44px;text-decoration:none;color:var(--ink);white-space:normal!important}
+.gatebox .btn.primary{color:var(--panel)}
+.gatebox .btn.quiet{border-color:transparent;background:transparent;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:6px;font-size:14px;z-index:9;max-width:90vw}
 .roombar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 12px;margin-bottom:12px}
 .roombar .code{font-size:30px;font-weight:700;letter-spacing:.25em}
@@ -269,6 +276,9 @@ const T = {
   upSub: ['上傳自己的圖片是訂閱功能。', '上传自己的图片是订阅功能。'],
   otherAcct: ['這台裝置存的是另一個帳號的資料，這次不做雲端同步。', '这台装置存的是另一个帐号的资料，这次不做云端同步。'],
   oldDevice: ['雲端還沒有你的資料。請先在平常上課的那台電腦登入一次。', '云端还没有你的资料。请先在平常上课的那台电脑登入一次。'],
+  gateLoginT: ['免費登入就能用', '免费登入就能用'], gateLoginB: ['訂閱還能讓學生用手機同步上課、放自己的照片。', '订阅还能让学生用手机同步上课、放自己的照片。'],
+  gateSubT: ['這是訂閱功能', '这是订阅功能'], gateSubB: ['訂閱後：學生手機同步上課、換電腦資料都在、可以放自己的照片。', '订阅后：学生手机同步上课、换电脑资料都在、可以放自己的照片。'],
+  gateLogin: ['免費登入', '免费登入'], gateHave: ['我已訂閱，登入', '我已订阅，登入'], gateLater: ['先不用', '先不用'],
   fullLogin: ['登入', '登入'], logout: ['登出', '登出'], offline: ['單機版', '单机版'],
   connFail: ['連線失敗，請檢查網路後再試', '连线失败，请检查网路后再试'],
   tabBack: ['← 回抽選', '← 回抽选'], tabSet: ['設定', '设定'], tabErr: ['常錯語法', '常错语法'],
@@ -446,6 +456,46 @@ async function ensureTeacherData() {
 /* ---- 登入身分 ----
    owner＝Ben 本人（第 3–6 冊語法點和例句只給他）；full＝Ben 或訂閱中的老師（連線房間、雲端同步、上傳圖片） */
 let owner = false, me = null, full = LOCAL, imgsReady = Promise.resolve();
+/* 沒登入的限制（2026-12-16）：畫面跟登入的人一樣，點到限定功能才跳提醒。signed＝有登入（不論有沒有訂閱） */
+const signed = () => LOCAL || !!me;
+const FREE_IMGS = ['cafe', 'park', 'classroom', 'kitchen', 'nightmarket', 'basketball', 'homework', 'cooking', 'breakfast', 'restaurant', 'rain', 'hotsun', 'cat', 'moving', 'birthday'];
+const myStus = () => (signed() ? S.stus : []);
+const myCustoms = () => (signed() ? S.customs : []);
+function closeGate() { const g = $('#gate'); if (g) g.remove(); }
+function gate(kind) {
+  closeGate();
+  const sub = kind === 'sub';
+  const plans = (cls) => '<a class="btn' + cls + '" href="' + PORTAL_URL + '" target="_blank" rel="noopener">' + t('subscribe') + '</a>';
+  const lg = (cls, k) => (me ? '' : '<button class="btn' + cls + '" data-a="gatelogin">' + t(k) + '</button>');
+  const d = document.createElement('div');
+  d.className = 'gate'; d.id = 'gate';
+  d.innerHTML = '<div class="gatebox" role="dialog" aria-modal="true"><h3>' + t(sub ? 'gateSubT' : 'gateLoginT') + '</h3><p>' + t(sub ? 'gateSubB' : 'gateLoginB') + '</p>' +
+    (sub ? plans(' primary') + lg('', 'gateHave') : lg(' primary', 'gateLogin') + plans('')) +
+    '<button class="btn quiet" data-a="gateclose">' + t('gateLater') + '</button></div>';
+  d.addEventListener('click', (e) => { if (e.target === d) closeGate(); });
+  document.body.appendChild(d);
+}
+const LOGIN_ACTS = new Set(['wb', 'tmstart', 'tmpause', 'tmrestart', 'tmauto', 'timersel', 'gopen', 'ggo', 'custadd', 'custdel', 'custon', 'stuadd', 'stusel', 'studel', 'errmark', 'errdraw', 'errdec']);
+/* 在其他處理之前先攔下來 */
+document.addEventListener('click', (e) => {
+  if (role !== 'teacher' || signed() || e.target.closest('#gate')) return;
+  const el = e.target.closest('[data-a]'), a = el && el.dataset.a;
+  const lab = e.target.closest('.imgs label'), box = lab && lab.querySelector('[data-a="img"]');
+  const hit = (a && LOGIN_ACTS.has(a) && a !== 'timersel') || (a === 'tab' && el.dataset.v === 'err') ||
+    e.target.closest('#stuIn, #cTitle, #cEx') || (box && !FREE_IMGS.includes(box.dataset.v));
+  if (!hit) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.target.blur) e.target.blur();
+  gate('login');
+}, true);
+document.addEventListener('change', (e) => {
+  if (role !== 'teacher' || signed() || e.target.id !== 'timerSel') return;
+  e.stopImmediatePropagation(); e.target.value = S.timerSel || 'd120'; gate('login');
+}, true);
+document.addEventListener('keydown', (e) => {
+  if ($('#gate')) { if (e.key === 'Escape') closeGate(); if (e.key === ' ' && !e.target.closest('#gate')) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+  if (role === 'teacher' && !signed() && e.target.closest && e.target.closest('#stuIn, #cTitle, #cEx') && e.key !== 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); e.target.blur(); gate('login'); }
+}, true);
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
 async function loadOwnerData() {
@@ -623,10 +673,14 @@ function pool() {
   migrateRange();
   const ex = new Set(S.excluded);
   const P = SHOWN().filter((p) => !ex.has(p.id)).map((p) => ({ id: p.id, tc: p.t, sc: p.ts, tagB: p.b, tagL: p.l, ex: p.ex || [] }));
-  S.customs.filter((c) => c.on).forEach((c) => P.push({ id: c.id, tc: c.tc, sc: c.sc, tagB: 0, tagL: 0, ex: c.ex ? [{ c: c.ex, s: c.exs || c.ex }] : [], custom: true }));
+  myCustoms().filter((c) => c.on).forEach((c) => P.push({ id: c.id, tc: c.tc, sc: c.sc, tagB: 0, tagL: 0, ex: c.ex ? [{ c: c.ex, s: c.exs || c.ex }] : [], custom: true }));
   return P;
 }
-function enabledImgs() { return IMGS().filter((i) => !S.imgsOff.includes(i.id)); }
+function enabledImgs() {
+  if (signed()) return IMGS().filter((i) => !S.imgsOff.includes(i.id));
+  const free = IMGS().filter((i) => FREE_IMGS.includes(i.id)), on = free.filter((i) => !S.imgsOff.includes(i.id));
+  return on.length ? on : free;
+}
 const gText = (g) => (SC() ? g.sc : g.tc);
 function gTag(g) { return g.custom ? t('custom') : t('book') + g.tagB + t('bookUnit') + '・' + levelOf(g.tagB) + '・' + t('book') + g.tagL + t('lesson'); }
 
@@ -687,7 +741,7 @@ function typedStory() {
   if (!v || rolling) return;
   gOpen = false; cur.mode = 'story'; cur.story = both(v); cur.g = null; cur.gAnn = null;
   cur.tm = null; tmSet(null); cur.seq++;
-  if (S.autoTimer) tmCmd('start', true);
+  if (S.autoTimer && signed()) tmCmd('start', true);
   render(); push();
   const a = S.ann || {}; if (a.py || a.zy || a.es || a.en) annotateStory();
 }
@@ -701,7 +755,7 @@ function typedGram() {
   cur.g = { id: c ? c.id : 'x:' + T2.tc, tc: T2.tc, sc: T2.sc, tagB: 0, tagL: 0, ex: c && c.ex ? [{ c: c.ex, s: c.exs || c.ex }] : [], custom: true, typed: !c };
   gOpen = false; annSeq++; cur.mode = 'sentence'; cur.story = null; cur.gAnn = null;
   cur.tm = null; tmSet(null); cur.seq++;
-  if (S.autoTimer) tmCmd('start', true);
+  if (S.autoTimer && signed()) tmCmd('start', true);
   render(); push(); annotateGram();
 }
 function gramCard(g, waitKey, tools) {
@@ -733,7 +787,7 @@ function timerPanel(withAnn, withDe) {
     ? '<button class="btn" data-a="tmstart">' + t('tmStart') + '</button>'
     : (done ? '' : '<button class="btn" data-a="tmpause">' + (running ? t('tmPause') : t('tmResume') ) + '</button>') + '<button class="btn" data-a="tmrestart">' + t('tmRestart') + '</button>';
   return '<div class="sec tmpanel"><div class="row"><span class="note">' + t('timerLab') + '</span><select id="timerSel" data-a="timersel">' + opts + '</select>' + btns +
-    '<label class="note"><input type="checkbox" data-a="tmauto"' + (S.autoTimer ? ' checked' : '') + '>' + t('tmAuto') + '</label></div>' + timerBox() + (withAnn ? annChecks(withDe) : '') + '</div>';
+    '<label class="note"><input type="checkbox" data-a="tmauto"' + (S.autoTimer && signed() ? ' checked' : '') + '>' + t('tmAuto') + '</label></div>' + timerBox() + (withAnn ? annChecks(withDe) : '') + '</div>';
 }
 
 /* ---------- 老師 ---------- */
@@ -784,7 +838,7 @@ function hintsHtml() {
 /* 常錯語法／白板／設定三顆；放在抽選那一排的右邊（手機另外一排） */
 function navBtns() {
   const c = (k, l) => '<button class="chip' + (tab === k ? ' on' : '') + '" data-a="tab" data-v="' + k + '">' + t(l) + '</button>';
-  return c('err', 'tabErr') + '<button class="chip wbtab' + (wbOpen ? ' on' : '') + '" data-a="wb">' + t('wbBtn') + '</button>' + c('set', 'tabSet');
+  return c('err', 'tabErr') + '<button class="chip wbtab' + (wbOpen && signed() ? ' on' : '') + '" data-a="wb">' + t('wbBtn') + '</button>' + c('set', 'tabSet');
 }
 function renderTeacher() {
   if (!teacherDataReady) { app.innerHTML = '<div class="empty">…</div>'; ensureTeacherData().then(render).catch(() => { app.innerHTML = '<div class="empty">' + t('connFail') + '</div>'; }); return; }
@@ -850,8 +904,8 @@ function teacherSentence() {
     hintsHtml() + grammarList();
 }
 function stuRow() {
-  const pickBox = S.stus.length ? '<select id="stuSel" data-a="stusel"' + (S.stu ? ' class="keep"' : '') + '><option value="">' + t('stuNo') + '</option>' +
-    S.stus.map((x) => '<option value="' + x.id + '"' + (S.stu === x.id ? ' selected' : '') + '>' + esc(x.n) + '</option>').join('') + '</select>' : '';
+  const pickBox = myStus().length ? '<select id="stuSel" data-a="stusel"' + (S.stu ? ' class="keep"' : '') + '><option value="">' + t('stuNo') + '</option>' +
+    myStus().map((x) => '<option value="' + x.id + '"' + (S.stu === x.id ? ' selected' : '') + '>' + esc(x.n) + '</option>').join('') + '</select>' : '';
   return '<div class="sec stu"><div class="row"><span class="note">' + t('stuLab') + '</span>' + pickBox +
     '<input type="text" id="stuIn" placeholder="' + esc(t('stuPh')) + '" title="' + esc(t('stuNone')) + '"><button class="btn small" data-a="stuadd">' + t('stuAdd') + '</button>' + errMini() + '<span class="vsep"></span><span class="nav">' + navBtns() + '</span></div></div>';
 }
@@ -875,12 +929,12 @@ function errAdd(stu, g, d) {
 }
 let errQ = '';
 function teacherErrs() {
-  const blocks = S.stus.map((x) => {
+  const blocks = myStus().map((x) => {
     const rows = Object.keys(S.errs[x.id] || {}).map((gid) => Object.assign({ gid }, S.errs[x.id][gid])).sort((a, b) => b.n - a.n);
     return '<div class="sec errblk" data-q="' + esc(x.n.toLowerCase()) + '"><h2 style="display:flex;align-items:center;gap:8px">' + esc(x.n) + '<span class="note">' + rows.length + '</span></h2>' +
       (rows.length ? rows.map((r) => '<div class="errrow"><span class="tt">' + esc(SC() ? r.sc : r.tc) + '</span><span class="n">' + r.n + ' ' + t('errCnt') + '</span><button class="btn small" data-a="errdraw" data-v="' + x.id + '|' + r.gid + '">' + t('errAgain') + '</button><button class="btn small" data-a="errdec" data-v="' + x.id + '|' + r.gid + '">−</button></div>').join('') : '<p class="note" style="margin:6px 0 0">' + t('errEmpty') + '</p>') + '</div>';
   }).join('');
-  const srch = S.stus.length > 1 ? '<div class="sec" style="padding:8px 12px"><input type="text" id="errSearch" placeholder="' + esc(t('errSearch')) + '" style="width:100%"></div>' : '';
+  const srch = myStus().length > 1 ? '<div class="sec" style="padding:8px 12px"><input type="text" id="errSearch" placeholder="' + esc(t('errSearch')) + '" style="width:100%"></div>' : '';
   return srch + (blocks || '<div class="sec"><p class="note" style="margin:0">' + t('stuNone') + '</p></div>') + '<p class="note" style="text-align:center;margin:14px 0 4px">' + t('errNote') + '</p>';
 }
 function grammarList() {
@@ -1011,23 +1065,23 @@ async function addUserImgs(files) {
   if (n) { toast(t('uOk') + ' ' + n); render(); }
 }
 function userImgsHtml() {
-  const rows = UIMGS.map((i) => '<div class="uimg" data-id="' + i.id + '"><img src="' + esc(i.src) + '" alt=""><div class="uf">' +
+  const mine = signed() ? UIMGS : [];
+  const rows = mine.map((i) => '<div class="uimg" data-id="' + i.id + '"><img src="' + esc(i.src) + '" alt=""><div class="uf">' +
     '<input type="text" data-a="uname" value="' + esc(SC() ? i.name.sc : i.name.tc) + '" placeholder="' + esc(t('uName')) + '" maxlength="20">' +
     '<input type="text" data-a="uwords" value="' + esc(i.words.map((w) => (SC() ? w.sc : w.tc)).join('、')) + '" placeholder="' + esc(t('uWords')) + '">' +
     '<div class="row"><label><input type="checkbox" data-a="img" data-v="' + i.id + '"' + (S.imgsOff.includes(i.id) ? '' : ' checked') + '> ' + t('uOn') + '</label><button class="btn small danger" data-a="udel" data-v="' + i.id + '">' + t('del') + '</button></div></div></div>').join('');
-  return '<div class="sec"><h2>' + t('setMine') + ' <span class="note">' + UIMGS.length + (full ? '/' + umax() : '') + '</span></h2>' +
-    (full ? '<div class="row"><label class="btn primary" for="uFile">' + t('uAdd') + '</label><input type="file" id="uFile" accept="image/*" multiple hidden></div>' +
-      '<p class="note" style="margin:8px 0">' + t('uNote').replace('{n}', umax()) + '</p>'
-      : '<p class="note" style="margin:8px 0">' + t('upSub') + ' <a href="' + PORTAL_URL + '" target="_blank" rel="noopener">' + t('subscribe') + '</a></p>') + (rows ? '<div class="ulist">' + rows + '</div>' : '') + '</div>';
+  return '<div class="sec"><h2>' + t('setMine') + ' <span class="note">' + mine.length + '/' + umax() + '</span></h2>' +
+    '<div class="row">' + (full ? '<label class="btn primary" for="uFile">' + t('uAdd') + '</label><input type="file" id="uFile" accept="image/*" multiple hidden>' : '<button class="btn primary" data-a="upgate">' + t('uAdd') + '</button>') + '</div>' +
+    '<p class="note" style="margin:8px 0">' + t('uNote').replace('{n}', umax()) + '</p>' + (rows ? '<div class="ulist">' + rows + '</div>' : '') + '</div>';
 }
 function customGroup() {
-  const n = S.customs.filter((c) => c.on).length;
-  const rows = S.customs.map((c) => '<div class="cust"><input type="checkbox" data-a="custon" data-v="' + c.id + '"' + (c.on ? ' checked' : '') + '><span class="t pf" data-a="force" data-v="' + c.id + '" title="' + esc(t('forceTip')) + '">' + esc(SC() ? c.sc : c.tc) + (c.ex ? '<br><span class="note">' + esc(SC() ? (c.exs || c.ex) : c.ex) + '</span>' : '') + '</span><button class="btn small danger" data-a="custdel" data-v="' + c.id + '">' + t('del') + '</button></div>').join('');
-  return '<details class="bk"><summary>' + t('setCustom') + '　<span class="note">' + n + '/' + S.customs.length + '</span></summary>' +
+  const n = myCustoms().filter((c) => c.on).length;
+  const rows = myCustoms().map((c) => '<div class="cust"><input type="checkbox" data-a="custon" data-v="' + c.id + '"' + (c.on ? ' checked' : '') + '><span class="t pf" data-a="force" data-v="' + c.id + '" title="' + esc(t('forceTip')) + '">' + esc(SC() ? c.sc : c.tc) + (c.ex ? '<br><span class="note">' + esc(SC() ? (c.exs || c.ex) : c.ex) + '</span>' : '') + '</span><button class="btn small danger" data-a="custdel" data-v="' + c.id + '">' + t('del') + '</button></div>').join('');
+  return '<details class="bk"><summary>' + t('setCustom') + '　<span class="note">' + n + '/' + myCustoms().length + '</span></summary>' +
     '<div class="row" style="margin:8px 0"><input type="text" id="cTitle" placeholder="' + esc(t('cTitle')) + '" style="flex:1;min-width:200px"><input type="text" id="cEx" placeholder="' + esc(t('cEx')) + '" style="flex:1;min-width:200px"><button class="btn primary" data-a="custadd">' + t('add') + '</button></div>' + rows + '</details>';
 }
 function customSec(forceable) {
-  const customs = S.customs.map((c) => '<div class="cust"><input type="checkbox" data-a="custon" data-v="' + c.id + '"' + (c.on ? ' checked' : '') + '><span class="t"' + (forceable ? ' data-a="force" data-v="' + c.id + '" style="cursor:pointer" title="' + esc(t('forceTip')) + '"' : '') + '>' + esc(SC() ? c.sc : c.tc) + (c.ex ? '<br><span class="note">' + esc(SC() ? (c.exs || c.ex) : c.ex) + '</span>' : '') + '</span><button class="btn small danger" data-a="custdel" data-v="' + c.id + '">' + t('del') + '</button></div>').join('');
+  const customs = myCustoms().map((c) => '<div class="cust"><input type="checkbox" data-a="custon" data-v="' + c.id + '"' + (c.on ? ' checked' : '') + '><span class="t"' + (forceable ? ' data-a="force" data-v="' + c.id + '" style="cursor:pointer" title="' + esc(t('forceTip')) + '"' : '') + '>' + esc(SC() ? c.sc : c.tc) + (c.ex ? '<br><span class="note">' + esc(SC() ? (c.exs || c.ex) : c.ex) + '</span>' : '') + '</span><button class="btn small danger" data-a="custdel" data-v="' + c.id + '">' + t('del') + '</button></div>').join('');
   return '<div class="sec"><h2>' + t('setCustom') + '</h2><div class="row"><input type="text" id="cTitle" placeholder="' + esc(t('cTitle')) + '" style="flex:1;min-width:200px"><input type="text" id="cEx" placeholder="' + esc(t('cEx')) + '" style="flex:1;min-width:200px"><button class="btn primary" data-a="custadd">' + t('add') + '</button></div>' + customs + '</div>';
 }
 function teacherSettings() {
@@ -1039,7 +1093,7 @@ function teacherSettings() {
     return '<details class="bk"><summary>' + (SC() ? CAT_SC[c] : c) + '　<span class="note">' + on + '/' + list.length + '</span><span style="margin-left:auto"></span><button class="btn small" data-a="imgall" data-v="' + c + '">' + t('allOn') + '</button><button class="btn small" data-a="imgnone" data-v="' + c + '">' + t('allOff') + '</button></summary><div class="imgs" style="margin-top:8px">' +
       list.map((i) => '<label><img loading="lazy" src="' + esc(i.src) + '" alt=""><span><input type="checkbox" data-a="img" data-v="' + i.id + '"' + (S.imgsOff.includes(i.id) ? '' : ' checked') + '>' + esc(SC() ? i.name.sc : i.name.tc) + '</span></label>').join('') + '</div></details>';
   }).join('');
-  const stuSec = '<div class="sec"><h2>' + t('stuMgr') + '</h2>' + (S.stus.length ? S.stus.map((x) => '<div class="cust"><span class="t">' + esc(x.n) + '</span><button class="btn small danger" data-a="studel" data-v="' + x.id + '">' + t('delStu') + '</button></div>').join('') : '<p class="note" style="margin:0">' + t('stuNone') + '</p>') + '</div>';
+  const stuSec = '<div class="sec"><h2>' + t('stuMgr') + '</h2>' + (myStus().length ? myStus().map((x) => '<div class="cust"><span class="t">' + esc(x.n) + '</span><button class="btn small danger" data-a="studel" data-v="' + x.id + '">' + t('delStu') + '</button></div>').join('') : '<p class="note" style="margin:0">' + t('stuNone') + '</p>') + '</div>';
   return     customSec(false) + stuSec +
     userImgsHtml() +
     '<div class="sec"><h2>' + t('setImgs') + '</h2>' + imgs + '</div>' +
@@ -1168,7 +1222,7 @@ function drawSentence(forceId, only) {
       cur.img = nxt.im.id; if (only !== 'img') { cur.g = nxt.g; cur.gAnn = null; } cur.seq++;
       if (only !== 'img' && nxt.g) usedG.add(nxt.g.id);
       lastImg = nxt.im.id;
-      if (S.autoTimer) tmCmd('start', true);
+      if (S.autoTimer && signed()) tmCmd('start', true);
       render(); push();
       annotateGram();
     }
@@ -1202,10 +1256,7 @@ function tmCmd(what, quiet) {
 
 async function openRoom() {
   if (roomBusy || room) return;
-  if (!LOCAL && !full) {
-    roomBusy = true; render(); const ok = me ? true : await login(); roomBusy = false;
-    if (!ok || !full) { render(); if (ok) toast(t('needSub'), 6000); return; }
-  }
+  if (!LOCAL && !full) { gate('sub'); return; }
   roomBusy = true; render();
   try { const code = await Sync.create(roomDoc()); room = { code }; }
   catch (e) { toast(t('connFail')); console.error(e); }
@@ -1440,9 +1491,9 @@ async function wbCopy() {
 }
 const WB_TEXT = ['wbAnnNone', 'annPy', 'annZy', 'wbNoHl', 'wbClear', 'wbCopy', 'wbClose', 'wbBtn'];
 function wbSync() {
-  if (role === 'teacher' && wbOpen && !wbEl) wbBuild();
+  if (role === 'teacher' && wbOpen && signed() && !wbEl) wbBuild();
   if (!wbEl) return;
-  wbEl.hidden = !(role === 'teacher' && wbOpen);
+  wbEl.hidden = !(role === 'teacher' && wbOpen && signed());
   wbEl.querySelectorAll('[data-k]').forEach((n) => { const k = n.dataset.k, v = t(k); n.title = v; if (WB_TEXT.includes(k)) n.textContent = v; });
   $('.wbe', wbEl).dataset.ph = t('wbPh');
 }
@@ -1472,6 +1523,9 @@ document.addEventListener('click', async (e) => {
     case 'timerstop': tmCmd('stop'); break;
     case 'ologin': { if (await login()) render(); break; }
     case 'ologout': logout(); break;
+    case 'upgate': gate('sub'); break;
+    case 'gateclose': closeGate(); break;
+    case 'gatelogin': { closeGate(); if (await login()) render(); break; }
     case 'openroom': openRoom(); break;
     case 'endroom': endRoom(); break;
     case 'copylink': try { await navigator.clipboard.writeText(el.dataset.url); toast(t('copied')); } catch (er) { prompt('', el.dataset.url); } break;
