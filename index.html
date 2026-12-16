@@ -146,6 +146,8 @@ details.bk>summary{padding:8px 10px;cursor:pointer;font-weight:600;display:flex;
 .imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
 .imgs label{border:1.5px solid var(--line);border-radius:6px;overflow:hidden;background:#fbf8f0;cursor:pointer;font-size:13px}
 .imgs img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.imgs label.locked{cursor:default;border-color:var(--soft);color:var(--mute)}
+.imgs label.locked img{filter:grayscale(1);opacity:.5}
 .imgs span{display:flex;gap:6px;align-items:center;padding:5px 8px}
 .cust{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--soft)}
 .cust .t{flex:1;min-width:0}
@@ -459,6 +461,7 @@ let owner = false, me = null, full = LOCAL, imgsReady = Promise.resolve();
 /* 沒登入的限制（2026-12-16）：畫面跟登入的人一樣，點到限定功能才跳提醒。signed＝有登入（不論有沒有訂閱） */
 const signed = () => LOCAL || !!me;
 const FREE_IMGS = ['cafe', 'park', 'classroom', 'kitchen', 'nightmarket', 'basketball', 'homework', 'cooking', 'breakfast', 'restaurant', 'rain', 'hotsun', 'cat', 'moving', 'birthday'];
+const imgLocked = (id) => !signed() && !FREE_IMGS.includes(id);
 const myStus = () => (signed() ? S.stus : []);
 const myCustoms = () => (signed() ? S.customs : []);
 function closeGate() { const g = $('#gate'); if (g) g.remove(); }
@@ -485,6 +488,7 @@ document.addEventListener('click', (e) => {
     e.target.closest('#stuIn, #cTitle, #cEx') || (box && !FREE_IMGS.includes(box.dataset.v));
   if (!hit) return;
   e.preventDefault(); e.stopImmediatePropagation();
+  if (box && !FREE_IMGS.includes(box.dataset.v)) return;   /* 鎖著的圖片已經是灰的，點了沒反應 */
   if (e.target.blur) e.target.blur();
   gate('login');
 }, true);
@@ -1089,9 +1093,9 @@ function teacherSettings() {
   const all = window.SD_IMAGES || [];
   const imgs = CATS.map((c) => {
     const list = all.filter((i) => (i.cat || '人物生活') === c); if (!list.length) return '';
-    const on = list.filter((i) => !S.imgsOff.includes(i.id)).length;
+    const on = list.filter((i) => !imgLocked(i.id) && !S.imgsOff.includes(i.id)).length;
     return '<details class="bk"><summary>' + (SC() ? CAT_SC[c] : c) + '　<span class="note">' + on + '/' + list.length + '</span><span style="margin-left:auto"></span><button class="btn small" data-a="imgall" data-v="' + c + '">' + t('allOn') + '</button><button class="btn small" data-a="imgnone" data-v="' + c + '">' + t('allOff') + '</button></summary><div class="imgs" style="margin-top:8px">' +
-      list.map((i) => '<label><img loading="lazy" src="' + esc(i.src) + '" alt=""><span><input type="checkbox" data-a="img" data-v="' + i.id + '"' + (S.imgsOff.includes(i.id) ? '' : ' checked') + '>' + esc(SC() ? i.name.sc : i.name.tc) + '</span></label>').join('') + '</div></details>';
+      list.map((i) => '<label' + (imgLocked(i.id) ? ' class="locked"' : '') + '><img loading="lazy" src="' + esc(i.src) + '" alt=""><span><input type="checkbox" data-a="img" data-v="' + i.id + '"' + (imgLocked(i.id) ? ' disabled' : S.imgsOff.includes(i.id) ? '' : ' checked') + '>' + esc(SC() ? i.name.sc : i.name.tc) + '</span></label>').join('') + '</div></details>';
   }).join('');
   const stuSec = '<div class="sec"><h2>' + t('stuMgr') + '</h2>' + (myStus().length ? myStus().map((x) => '<div class="cust"><span class="t">' + esc(x.n) + '</span><button class="btn small danger" data-a="studel" data-v="' + x.id + '">' + t('delStu') + '</button></div>').join('') : '<p class="note" style="margin:0">' + t('stuNone') + '</p>') + '</div>';
   return     customSec(false) + stuSec +
@@ -1541,8 +1545,8 @@ document.addEventListener('click', async (e) => {
     case 'errdec': { const [sid, gid] = v.split('|'); const r = (S.errs[sid] || {})[gid]; if (r) errAdd(sid, { id: gid, tc: r.tc, sc: r.sc }, -1); render(); break; }
     case 'errdraw': { const [sid, gid] = v.split('|'); S.stu = sid; saveS(); tab = 'sentence'; drawSentence(gid); window.scrollTo({ top: 0 }); break; }
     case 'force': drawSentence(v); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
-    case 'imgall': { const ids = (window.SD_IMAGES || []).filter((i) => (i.cat || '人物生活') === v).map((i) => i.id); S.imgsOff = S.imgsOff.filter((x) => !ids.includes(x)); saveS(); keepOpenRender(); break; }
-    case 'imgnone': { const ids = (window.SD_IMAGES || []).filter((i) => (i.cat || '人物生活') === v).map((i) => i.id); S.imgsOff = Array.from(new Set(S.imgsOff.concat(ids))); saveS(); keepOpenRender(); break; }
+    case 'imgall': { const ids = (window.SD_IMAGES || []).filter((i) => (i.cat || '人物生活') === v && !imgLocked(i.id)).map((i) => i.id); S.imgsOff = S.imgsOff.filter((x) => !ids.includes(x)); saveS(); keepOpenRender(); break; }
+    case 'imgnone': { const ids = (window.SD_IMAGES || []).filter((i) => (i.cat || '人物生活') === v && !imgLocked(i.id)).map((i) => i.id); S.imgsOff = Array.from(new Set(S.imgsOff.concat(ids))); saveS(); keepOpenRender(); break; }
     case 'bookall': { const ids = G().points.filter((p) => p.b === +v).map((p) => p.id); S.excluded = S.excluded.filter((x) => !ids.includes(x)); saveS(); keepOpenRender(); break; }
     case 'booknone': { const ids = G().points.filter((p) => p.b === +v).map((p) => p.id); S.excluded = Array.from(new Set(S.excluded.concat(ids))); saveS(); keepOpenRender(); break; }
     case 'custadd': {
