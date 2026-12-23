@@ -1204,6 +1204,7 @@ function drawSentence(forceId, only) {
   if (rolling) return;
   const nxt = chooseNext(forceId, only);
   if (!nxt) { toast(t('poolEmpty')); return; }
+  window.TOOLUSE && TOOLUSE.use();
   rolling = true; tab = 'sentence'; cur.tm = null; tmSet(null);
   if (only !== 'img') { gOpen = false; annSeq++; cur.mode = 'sentence'; cur.story = null; }
   render();
@@ -1606,5 +1607,7 @@ window.addEventListener('beforeunload', () => { if (room && !LOCAL) { /* 房間 
 loadOpenCC();
 { const m = location.search.match(/[?&]room=(\d{4})/); if (m) joinRoom(m[1]); else render(); }   /* 學生點老師給的連結，直接進房間 */
 </script>
+<script>/* 使用次數紀錄（只在正式網站載入） */
+if (location.hostname === 'wangchiapin.github.io') { const s = document.createElement('script'); s.src = '/profesor/js/usage.js'; s.dataset.tool = 'story'; document.body.appendChild(s); }</script>
 </body>
 </html>
