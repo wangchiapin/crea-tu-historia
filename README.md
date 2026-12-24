@@ -114,3 +114,8 @@ iPhone 版 Chrome 上，頁面可以捲動時，往下捲之後有時回不到�
 - `<html>` 加 `html{color-scheme:light}`。
 
 兩項一起改後，手機 Chrome 測試恢復正常；尚未分開測是哪一項有效。新增頁面請照這個寫。
+
+## 使用次數紀錄
+- 正式網站會載入 `profesor` repo 的 `js/usage.js`，記「開啟」和「使用」次數，在老師管理中心「管理後台 → 使用次數」看。
+- 算一次「使用」的動作：抽選一次。學生用房間連結進來的不算。
+- 工具代號：`story`（寫進 memorma-24dab 的 `visits`／`plays`，`game` 是 `tool_代號`）。
