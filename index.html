@@ -359,8 +359,8 @@ function loadOpenCC() {
 const both = (s) => ({ tc: conv.toTW(s), sc: conv.toCN(s) });
 
 /* ================= 連線層 ================= */
-/* 2026-12-14 起全部接老師管理中心的 Firebase 專案（subscription-48d3c）。
-   老師用預設的 app 名稱（和老師管理中心一樣），所以在中心登入過，這裡就認得；學生另外用匿名身分，不會蓋掉老師的登入。 */
+/* 2026-12-14 起全部接華師工具箱的 Firebase 專案（subscription-48d3c）。
+   老師用預設的 app 名稱（和華師工具箱一樣），所以在中心登入過，這裡就認得；學生另外用匿名身分，不會蓋掉老師的登入。 */
 const CENTRAL = { apiKey: 'AIzaSyCHZz8Hh7m45bJfZC9aK_f_NvUD-aUeuzU', authDomain: 'subscription-48d3c.firebaseapp.com', projectId: 'subscription-48d3c',
   storageBucket: 'subscription-48d3c.firebasestorage.app', messagingSenderId: '276281656991', appId: '1:276281656991:web:de242ba22373816c3044aa' };
 /* 舊專案：只在搬你原本的雲端資料時讀一次 */
